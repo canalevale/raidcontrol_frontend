@@ -1,101 +1,176 @@
+"use client";
+
+import { useState, useCallback } from "react";
 import Image from "next/image";
+import { StatsOverview } from "@/components/stats-overview";
+import { RankingPreview } from "@/components/ranking-preview";
+import { EventFeed } from "@/components/event-feed";
+import { FiltersBar } from "@/components/filters-bar";
+import { ConnectionStatus } from "@/components/connection-status";
+import { FadeIn } from "@/components/fade-in";
+import { useWebSocket } from "@/hooks/use-websocket";
+import { TvMode } from "@/components/tv-mode";
+import { ChevronDown, Monitor } from "lucide-react";
+import type { FeedParams } from "@/lib/api";
 
-export default function Home() {
+export default function DashboardPage() {
+  const [checkpointId, setCheckpointId] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [distanceLabel, setDistanceLabel] = useState("all");
+  const [genero, setGenero] = useState("all");
+  const [search, setSearch] = useState("");
+  const [tvMode, setTvMode] = useState(false);
+
+  const { isConnected } = useWebSocket();
+
+  const feedFilters: FeedParams = {
+    ...(checkpointId !== "all" && { checkpoint_id: checkpointId }),
+    ...(category !== "all" && { category }),
+    ...(distanceLabel !== "all" && { distance_label: distanceLabel }),
+    ...(genero !== "all" && { genero }),
+    ...(search && { q: search }),
+  };
+
+  const statsCircuito = distanceLabel !== "all" ? distanceLabel : undefined;
+  const statsCategoria = category !== "all" ? category : undefined;
+  const statsGenero = genero !== "all" ? genero : undefined;
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearch(value);
+  }, []);
+
+  const scrollToContent = () => {
+    document.getElementById("content")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  if (tvMode) {
+    return <TvMode onExit={() => setTvMode(false)} />;
+  }
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div className="min-h-screen">
+      {/* ── Hero Section ── */}
+      <section
+        className="relative flex min-h-[100vh] flex-col items-center justify-center bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url(/branding/042.png)" }}
+      >
+        {/* Dark overlay */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/00 via-black/0 to-black/10" />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        {/* Top right: TV mode + connection status */}
+        <div className="absolute top-4 right-4 z-10 flex items-center gap-3 animate-hero-fade-up-delay-4">
+          <button
+            onClick={() => setTvMode(true)}
+            className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-white/80 ring-1 ring-white/15 backdrop-blur-sm transition-all hover:bg-white/20 hover:text-white cursor-pointer"
           >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            <Monitor className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Modo TV</span>
+          </button>
+          <ConnectionStatus isConnected={isConnected} />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+
+        {/* Hero content */}
+        <div className="relative z-10 flex flex-col items-center gap-4 px-4 text-center">
+          {/* Logo */}
+          <div className="animate-hero-fade-up">
+            <div className="relative flex h-60 w-60 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-white/20 via-white/0 to-white/10 ring-1 ring-white/20 backdrop-blur-sm sm:h-60 sm:w-60">
+              <Image
+                src="/branding/logo.png"
+                alt="Raid Control"
+                width={120}
+                height={120}
+                className="h-52 w-52 object-contain sm:h-56 sm:w-56"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                  const parent = (e.target as HTMLImageElement).parentElement;
+                  if (parent) {
+                    const fallback = document.createElement("span");
+                    fallback.className = "text-white font-bold text-4xl";
+                    fallback.textContent = "RC";
+                    parent.appendChild(fallback);
+                  }
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Logo name */}
+          <div className="animate-hero-fade-up-delay-1">
+            <Image
+              src="/branding/logo_name.png"
+              alt="Raid Control"
+              width={600}
+              height={80}
+              className="h-aut0 object-contain mx-auto"
+            />
+          </div>
+
+          {/* Title */}
+          <h1 className="animate-hero-fade-up-delay-2 text-2xl font-extrabold tracking-wider text-white sm:text-3xl md:text-4xl">
+            RAID CONTROL SYSTEM
+          </h1>
+
+          {/* Subtitle */}
+          <p className="animate-hero-fade-up-delay-3 text-base font-medium uppercase tracking-[0.3em] text-white/60 sm:text-lg">
+            Seguimiento en vivo
+          </p>
+
+          {/* Accent line */}
+          <div className="animate-hero-fade-up-delay-3 h-0.5 w-24 bg-gradient-to-r from-transparent via-[#fa9e59] to-transparent" />
+        </div>
+
+        {/* Scroll indicator */}
+        <button
+          onClick={scrollToContent}
+          className="absolute bottom-6 z-10 animate-hero-fade-up-delay-4 cursor-pointer border-0 bg-transparent"
+          aria-label="Scroll a contenido"
         >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          <ChevronDown className="h-8 w-8 text-white/50 animate-bounce-slow" />
+        </button>
+      </section>
+
+      {/* ── Content Section ── */}
+      <section
+        id="content"
+        className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50"
+      >
+        <main className="container mx-auto space-y-6 px-4 py-10">
+          <FadeIn>
+            <StatsOverview circuito={statsCircuito} categoria={statsCategoria} genero={statsGenero} />
+          </FadeIn>
+
+          <FadeIn delay={100}>
+            <FiltersBar
+              checkpointId={checkpointId}
+              category={category}
+              distanceLabel={distanceLabel}
+              genero={genero}
+              search={search}
+              onCheckpointChange={setCheckpointId}
+              onCategoryChange={setCategory}
+              onDistanceLabelChange={setDistanceLabel}
+              onGeneroChange={setGenero}
+              onSearchChange={handleSearchChange}
+            />
+          </FadeIn>
+
+          <FadeIn delay={200}>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <RankingPreview
+                checkpointId={checkpointId !== "all" ? checkpointId : undefined}
+                category={category !== "all" ? category : undefined}
+                distanceLabel={distanceLabel !== "all" ? distanceLabel : undefined}
+                genero={genero !== "all" ? genero : undefined}
+              />
+              <EventFeed filters={feedFilters} />
+            </div>
+          </FadeIn>
+        </main>
+
+        <footer className="border-t bg-white/80 py-4 text-center text-sm text-muted-foreground">
+          Raid Control &mdash; Seguimiento en tiempo real
+        </footer>
+      </section>
     </div>
   );
 }

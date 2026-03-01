@@ -1,36 +1,147 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Raid Control Frontend
 
-## Getting Started
+Dashboard web para seguimiento en tiempo real de carreras de ciclismo.
 
-First, run the development server:
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Variables de entorno
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Crear `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws/public
+```
 
-## Learn More
+### Comandos
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run dev      # Dev server (puerto 3000, expuesto en red local)
+npm run build    # Build de produccion (static export)
+npm run lint     # Linter
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+El dev server escucha en `0.0.0.0`, asi que cualquier dispositivo en la red local puede acceder via `http://<tu-ip>:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estructura
 
-## Deploy on Vercel
+```
+src/
+  app/
+    page.tsx                          # Dashboard publico (home)
+    layout.tsx                        # Root layout
+    admin/
+      login/page.tsx                  # Login admin
+      (protected)/                    # Rutas con auth guard
+        dashboard/page.tsx            # Admin overview
+        revision/page.tsx             # Cola de revision
+        events/page.tsx               # Lista de eventos
+        cyclists/page.tsx             # CRUD ciclistas + CSV import
+        checkpoints/page.tsx          # CRUD checkpoints
+        devices/page.tsx              # CRUD dispositivos
+        categories/page.tsx           # Categorias (read-only)
+        settings/page.tsx             # Config (read-only)
+  components/
+    stats-overview.tsx                # Grafico de torta + stats
+    ranking-preview.tsx               # Top 10 con podio
+    event-feed.tsx                    # Feed de detecciones
+    filters-bar.tsx                   # Filtros (checkpoint, categoria, circuito, busqueda)
+    tv-mode.tsx                       # Modo TV fullscreen
+    fade-in.tsx                       # Animacion scroll
+    connection-status.tsx             # Indicador WebSocket
+    admin-guard.tsx                   # Auth guard para admin
+    admin-header.tsx                  # Header del admin
+    providers.tsx                     # React Query provider
+    ui/                               # shadcn/ui components
+  lib/
+    api.ts                            # Cliente HTTP (Axios)
+    schemas.ts                        # Zod schemas
+    websocket.ts                      # Cliente WebSocket con reconexion
+    constants.ts                      # Colores, URLs, config
+    utils.ts                          # Helpers de formateo
+  hooks/
+    use-api.ts                        # React Query hooks (publico)
+    use-admin-api.ts                  # React Query hooks (admin)
+    use-websocket.ts                  # Hook WebSocket
+  types/
+    index.ts                          # Re-export de tipos
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Modo TV
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Boton "Modo TV" en la seccion de contenido del dashboard publico. Abre una vista fullscreen pensada para televisores:
+
+- **Izquierda**: carrusel de las ultimas 10 detecciones (imagen + datos), rota cada 6s
+- **Derecha**: grafico de torta con stats (en carrera / finalizaron / abandonaron), rota entre circuitos cada 10s
+- **Flash**: cuando llega una nueva deteccion por WebSocket, se muestra en pantalla completa por 30s
+- Salir con ESC o boton "Salir"
+
+## API Endpoints consumidos
+
+### Publicos (sin auth)
+
+| Metodo | Endpoint | Descripcion |
+|--------|----------|-------------|
+| GET | `/api/v1/public/stats` | Stats de ciclistas (total, en_carrera, llego, abandono) |
+| GET | `/api/v1/public/feed` | Feed de eventos recientes |
+| GET | `/api/v1/public/leaderboard` | Clasificacion por checkpoint |
+| GET | `/api/v1/public/filters` | Opciones de filtros (checkpoints, categorias, distancias) |
+| GET | `/api/v1/public/events/{id}/image` | Imagen de un evento |
+| WS | `/ws/public` | WebSocket para actualizaciones en tiempo real |
+
+Query params comunes: `checkpoint_id`, `category`, `distance_label`, `circuito`, `categoria`, `genero`, `q`, `limit`.
+
+### Admin (requieren JWT Bearer)
+
+| Metodo | Endpoint | Descripcion |
+|--------|----------|-------------|
+| POST | `/api/v1/admin/auth/login` | Login → `{access_token}` |
+| GET | `/api/v1/admin/dashboard` | Stats resumen admin |
+| GET | `/api/v1/admin/events` | Lista eventos (filtros: status, needs_review, etc) |
+| POST | `/api/v1/admin/events` | Crear evento manual |
+| PATCH | `/api/v1/admin/events/{id}` | Corregir evento |
+| DELETE | `/api/v1/admin/events/{id}` | Borrar evento |
+| GET | `/api/v1/admin/cyclists` | Lista ciclistas |
+| POST | `/api/v1/admin/cyclists` | Crear ciclista |
+| PATCH | `/api/v1/admin/cyclists/{id}` | Editar ciclista |
+| POST | `/api/v1/admin/cyclists/import` | Importar CSV |
+| GET | `/api/v1/admin/cyclists/export` | Exportar CSV |
+| GET | `/api/v1/admin/checkpoints` | Lista checkpoints |
+| POST | `/api/v1/admin/checkpoints` | Crear checkpoint |
+| PATCH | `/api/v1/admin/checkpoints/{id}` | Editar checkpoint |
+| DELETE | `/api/v1/admin/checkpoints/{id}` | Eliminar checkpoint |
+| GET | `/api/v1/admin/devices` | Lista dispositivos |
+| POST | `/api/v1/admin/devices` | Crear dispositivo |
+| PATCH | `/api/v1/admin/devices/{id}` | Editar dispositivo |
+| DELETE | `/api/v1/admin/devices/{id}` | Eliminar dispositivo |
+| GET | `/api/v1/admin/categories` | Lista categorias |
+| GET | `/api/v1/admin/settings` | Config actual (read-only) |
+
+Auth: `Authorization: Bearer <token>` en headers. Token se guarda en `localStorage("admin_token")`.
+
+## WebSocket
+
+Conecta a `ws://host/ws/public`. Mensajes que recibe:
+
+| Tipo | Descripcion |
+|------|-------------|
+| `hello` | Conexion establecida |
+| `event_created` | Nuevo evento (data: PublicEvent) |
+| `event_updated` | Evento actualizado |
+| `event_deleted` | Evento borrado (id) |
+| `stats_updated` | Stats actualizadas (data: PublicStats) |
+
+Reconexion automatica con backoff exponencial (1s → 2s → 4s → ... → max 30s).
+
+## Stack
+
+- Next.js 14 (App Router, static export)
+- React 18 + TypeScript
+- Tailwind CSS + shadcn/ui
+- React Query (TanStack) 5
+- Recharts 2
+- Axios + Zod

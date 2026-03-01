@@ -2,26 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+}
+
+/* Scroll indicator bounce */
+@keyframes bounce-slow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 2s ease-in-out infinite;
+}
+
+/* Hero text entrance */
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-fade-up {
+  animation: hero-fade-up 0.8s ease-out forwards;
+}
+
+.animate-hero-fade-up-delay-1 {
+  animation: hero-fade-up 0.8s ease-out 0.2s forwards;
+  opacity: 0;
+}
+
+.animate-hero-fade-up-delay-2 {
+  animation: hero-fade-up 0.8s ease-out 0.4s forwards;
+  opacity: 0;
+}
+
+.animate-hero-fade-up-delay-3 {
+  animation: hero-fade-up 0.8s ease-out 0.6s forwards;
+  opacity: 0;
+}
+
+.animate-hero-fade-up-delay-4 {
+  animation: hero-fade-up 0.8s ease-out 0.8s forwards;
+  opacity: 0;
+}
+
+/* TV mode: flash progress bar */
+@keyframes shrink-bar {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 228 61% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 228 61% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 228 61% 15%;
+    --primary: 228 61% 29%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 228 20% 95%;
+    --secondary-foreground: 228 61% 29%;
+    --muted: 228 10% 96%;
+    --muted-foreground: 228 10% 40%;
+    --accent: 21 83% 46%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 1 78% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 228 15% 90%;
+    --input: 228 15% 90%;
+    --ring: 228 61% 29%;
+    --chart-1: 217 91% 60%;
+    --chart-2: 142 71% 45%;
+    --chart-3: 0 84% 60%;
+    --chart-4: 21 83% 46%;
+    --chart-5: 228 61% 29%;
+    --radius: 0.5rem;
+
+    --brand-orange: 21 83% 46%;
+    --brand-red: 1 78% 46%;
+    --brand-blue: 228 61% 29%;
   }
 }
