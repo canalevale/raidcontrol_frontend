@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Image from "next/image";
 import { usePublicFeed, usePublicStats, useFilters } from "@/hooks/use-api";
 import { useWebSocket } from "@/hooks/use-websocket";
@@ -45,8 +45,10 @@ export function TvMode({ onExit }: TvModeProps) {
   const { data: events } = usePublicFeed({});
   const distances = filters?.distances ?? [];
 
-  const filteredEvents =
-    events?.filter((e) => e.bib_number !== null && e.status === "ok") ?? [];
+  const filteredEvents = useMemo(
+    () => events?.filter((e) => e.bib_number !== null && e.status === "ok") ?? [],
+    [events]
+  );
   const lastTen = filteredEvents.slice(0, 10);
 
   // --- Carousel state (left side) ---

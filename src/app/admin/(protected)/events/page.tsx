@@ -28,7 +28,6 @@ import {
   useAdminCheckpoints,
 } from "@/hooks/use-admin-api";
 import { getEventImageUrl } from "@/lib/api";
-import { formatDateTime } from "@/lib/utils";
 import { Plus, CheckCircle, XCircle, Trash2 } from "lucide-react";
 
 function toLocalDatetime(iso: string): string {
