@@ -137,6 +137,35 @@ Conecta a `ws://host/ws/public`. Mensajes que recibe:
 
 Reconexion automatica con backoff exponencial (1s → 2s → 4s → ... → max 30s).
 
+## Continuous Deployment
+
+El frontend se despliega automáticamente a través de [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform), conectado directamente al repositorio de GitHub. No requiere GitHub Actions ni pipelines manuales: DigitalOcean detecta los pushes al branch configurado, buildea la app y la despliega automáticamente.
+
+### Ambientes
+
+| Ambiente | Branch | URL |
+|----------|--------|-----|
+| **Producción** | `main` | https://app.vueltaalpartido.com.ar/ |
+| **Desarrollo** | `develop` | https://app.dev.vueltaalpartido.com.ar/ |
+
+### Flujo de deploy
+
+```
+Push a branch ──► DigitalOcean App Platform detecta el cambio
+                      │
+                      ├─ Instala dependencias (npm install)
+                      ├─ Ejecuta build (npm run build)
+                      └─ Despliega el static export
+```
+
+- **Trigger:** push a `main` para producción, push a `develop` para desarrollo.
+- **Build:** DigitalOcean ejecuta `npm run build` (static export de Next.js).
+- **App Specs:** la configuración de cada app está versionada en `.do/app-dev.yaml` y `.do/app-prod.yaml`. Se pueden aplicar con `doctl apps update <app-id> --spec .do/app-<env>.yaml`.
+
+### DNS
+
+La zona DNS de `vueltaalpartido.com.ar` está gestionada en **Cloudflare**. Los registros CNAME del frontend apuntan a los dominios asignados por DigitalOcean App Platform.
+
 ## Stack
 
 - Next.js 14 (App Router, static export)

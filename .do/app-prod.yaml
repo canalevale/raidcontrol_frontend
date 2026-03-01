@@ -1,0 +1,36 @@
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+domains:
+  - domain: app.vueltaalpartido.com.ar
+    type: PRIMARY
+features:
+  - buildpack-stack=ubuntu-22
+ingress:
+  rules:
+    - component:
+        name: djv-raidcontrol-frontend-prod
+      match:
+        authority:
+          exact: ""
+        path:
+          prefix: /
+name: djv-raidcontrol-frontend-prod
+region: nyc
+static_sites:
+  - build_command: |-
+      cp .env.prod .env
+      npm install --include=dev
+      npm run build
+    environment_slug: node-js
+    envs:
+      - key: NODE_ENV
+        scope: BUILD_TIME
+        value: production
+    github:
+      branch: main
+      deploy_on_push: true
+      repo: RaidControl/raidcontrol_frontend
+    name: djv-raidcontrol-frontend-prod
+    output_dir: out
+    source_dir: /
