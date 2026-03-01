@@ -1,0 +1,200 @@
+# Raid Control Frontend
+
+Dashboard web para el sistema RaidControl. Interfaz pública para seguimiento en tiempo real de carreras de ciclismo y panel administrativo para gestión de eventos.
+
+## Proyecto padre y documentación de features
+
+Este proyecto es parte de **RaidControl**, un monorepo con backend + frontend.
+
+```
+raid_control/                          ← root (hub de planificación)
+├── CLAUDE.md                          ← overview general del proyecto
+├── raid_control_docs/                 ← SPECS Y FEATURES ACÁ
+│   ├── FEATURE-001-scaffold-dashboard.md
+│   ├── FEATURE-002-corrections-admin-auth.md
+│   ├── FEATURE-003-websocket-fix-admin-dashboard.md
+│   ├── FEATURE-004-checkpoints-devices-mapping.md
+│   ├── API-SPEC-public.md
+│   └── ...futuras features...
+├── raid_control_backend/              ← FastAPI + MySQL
+└── raid_control_frontend/             ← VOS ESTÁS ACÁ
+```
+
+**IMPORTANTE**: Antes de implementar cualquier feature, leé el spec correspondiente en `../raid_control_docs/`. Cada archivo `FEATURE-XXX-*.md` contiene:
+- Descripción completa del feature
+- Qué endpoints se consumen
+- Schemas exactos (Zod)
+- Tareas desglosadas por fase
+- Layout ASCII del diseño
+- Notas de implementación
+
+Los archivos `API-SPEC-*.md` tienen la referencia rápida de los contratos de API con request/response exactos.
+
+## Stack
+
+- **Framework**: Next.js 14 (App Router)
+- **UI**: React 18 + TypeScript 5.x
+- **Styling**: Tailwind CSS 3.4
+- **Componentes**: shadcn/ui (Radix + Tailwind)
+- **Data fetching**: React Query (TanStack) 5.x
+- **Validación**: Zod 3.x
+- **Charts**: Recharts 2.x
+- **HTTP**: Axios 1.x
+- **Real-time**: WebSocket nativo con reconexión automática
+
+## Estructura del proyecto
+
+```
+raid_control_frontend/
+├── public/
+│   └── branding/              # Logos del evento
+├── src/
+│   ├── app/                   # Next.js App Router (páginas)
+│   │   ├── layout.tsx         # Root layout con providers
+│   │   ├── globals.css        # Estilos globales + Tailwind
+│   │   └── page.tsx           # Dashboard público (HOME — hero + content onepage)
+│   ├── components/
+│   │   ├── ui/                # shadcn/ui components
+│   │   ├── tv-mode.tsx        # Modo TV fullscreen (carrusel + torta rotativa + flash)
+│   │   ├── fade-in.tsx        # Animación scroll (Intersection Observer)
+│   │   ├── ranking-preview.tsx # Top 10 con podio (medallas) + detail dialog
+│   │   ├── event-feed.tsx     # Feed de detecciones + detail dialog horizontal
+│   │   ├── stats-overview.tsx # Gráfico de torta + stats
+│   │   ├── filters-bar.tsx    # Filtros (checkpoint, categoría, circuito, género, búsqueda)
+│   │   ├── connection-status.tsx # Indicador WebSocket
+│   │   ├── admin-guard.tsx    # Auth guard para admin
+│   │   ├── admin-header.tsx   # Header del admin con nav
+│   │   ├── providers.tsx      # React Query + Auth providers
+│   │   └── ...                # Otros componentes
+│   ├── lib/
+│   │   ├── api.ts             # Cliente API (Axios + endpoints + 401 interceptor)
+│   │   ├── auth.tsx           # AuthProvider context (JWT + expiración)
+│   │   ├── schemas.ts         # Zod schemas (mirror del backend)
+│   │   ├── websocket.ts       # Cliente WebSocket con reconexión
+│   │   ├── utils.ts           # Helpers (formateo, tiempo, etc.)
+│   │   └── constants.ts       # Colores, labels, config
+│   ├── hooks/
+│   │   ├── use-api.ts         # React Query hooks (público)
+│   │   ├── use-admin-api.ts   # React Query hooks (admin CRUD)
+│   │   └── use-websocket.ts   # Hook de WebSocket (filtrado: solo ok + bib)
+│   └── types/
+│       └── index.ts           # TypeScript types (derivados de Zod)
+├── .env.local                 # Variables de entorno locales
+├── next.config.js
+├── tailwind.config.js
+├── tsconfig.json
+├── components.json            # shadcn/ui config
+└── package.json
+```
+
+## Variables de entorno
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws/public
+```
+
+## Backend API
+
+El backend corre en `http://localhost:8000`. La spec completa de endpoints está en `../raid_control_docs/API-SPEC-public.md`.
+
+Endpoints públicos (no requieren auth):
+- `GET /api/v1/public/stats` — Estadísticas de ciclistas
+- `GET /api/v1/public/feed` — Feed de eventos recientes
+- `GET /api/v1/public/leaderboard` — Clasificación por checkpoint
+- `GET /api/v1/public/filters` — Opciones de filtros disponibles
+- `GET /api/v1/public/events/{id}/image` — Imagen de un evento
+- `WS /ws/public` — WebSocket para actualizaciones en tiempo real
+
+Endpoints admin (requieren JWT Bearer):
+- `POST /api/v1/admin/auth/login` — Login
+- `GET /api/v1/admin/dashboard` — Stats resumen admin
+- `GET /api/v1/admin/events` — Lista eventos (filtros: status, needs_review, checkpoint_id, bib_number, has_image, min_conf)
+- `PATCH /api/v1/admin/events/{id}` — Corregir evento
+- `DELETE /api/v1/admin/events/{id}` — Borrar evento
+- `GET /api/v1/admin/cyclists` — Lista ciclistas
+- `PATCH /api/v1/admin/cyclists/{id}` — Editar ciclista
+- `POST /api/v1/admin/cyclists/import` — Importar CSV
+- `GET /api/v1/admin/checkpoints` — Lista checkpoints
+- `POST /api/v1/admin/checkpoints` — Crear checkpoint
+- `PATCH /api/v1/admin/checkpoints/{id}` — Editar checkpoint
+- `DELETE /api/v1/admin/checkpoints/{id}` — Eliminar checkpoint
+- `GET /api/v1/admin/devices` — Lista dispositivos (con event_count, last_seen)
+- `POST /api/v1/admin/devices` — Crear dispositivo
+- `PATCH /api/v1/admin/devices/{id}` — Editar dispositivo (name, checkpoint_id, is_active)
+- `DELETE /api/v1/admin/devices/{id}` — Eliminar dispositivo
+- `GET /api/v1/admin/categories` — Lista categorías (agregación)
+- `GET /api/v1/admin/settings` — Config actual (read-only)
+
+## Convenciones
+
+- **Idioma UI**: Español argentino (todo el texto visible)
+- **Idioma código**: Inglés (variables, funciones, componentes)
+- **Colores de status**:
+  - En Carrera: `#3B82F6` (blue-500)
+  - Finalizó: `#22C55E` (green-500)
+  - Abandonó: `#EF4444` (red-500)
+- **Componentes UI**: shadcn/ui — no instalar otra librería de componentes
+- **Data fetching**: Siempre via React Query hooks, nunca fetch directo en componentes
+- **Validación**: Zod schemas para todas las responses de la API
+- **WebSocket**: Reconexión con backoff exponencial (1s, 2s, 4s... max 30s)
+- **Imágenes**: Pueden ser null — mostrar placeholder si no hay imagen
+- **Tiempos**: `elapsed_seconds` puede ser null — mostrar "-" o "Sin tiempo"
+
+## Comandos
+
+```bash
+npm install          # Instalar dependencias
+npm run dev          # Dev server (puerto 3000)
+npm run build        # Build de producción
+npm run lint         # Linter
+npm run type-check   # TypeScript check (si está configurado)
+```
+
+## Rendering
+
+- **Static export**: `output: "export"` en `next.config.mjs` (sin SSR)
+- **Imágenes**: `images.unoptimized: true` (requerido para static export)
+- Todas las páginas son `"use client"` — no usar features server-only
+
+## Admin
+
+- **Auth**: JWT almacenado en `localStorage("admin_token")`, expiración en `localStorage("admin_token_expires")`
+- **Login**: `POST /api/v1/admin/auth/login` → `{access_token, expires_in}` — se guarda timestamp de expiración
+- **Token expiration**: Interceptor axios en `api.ts` detecta 401 → limpia token → redirige a `/admin/login`. `AuthProvider` valida expiración al cargar.
+- **Rutas protegidas**: Route group `(protected)` con `AdminGuard`
+- **Estructura**:
+  ```
+  src/app/admin/
+    login/page.tsx                  ← Sin guard
+    (protected)/
+      layout.tsx                    ← Con AdminGuard + admin-header
+      dashboard/page.tsx            ← Overview (landing post-login)
+      revision/page.tsx             ← Cola de revisión
+      events/page.tsx               ← Lista eventos completa
+      cyclists/page.tsx             ← CRUD ciclistas
+      checkpoints/page.tsx          ← CRUD checkpoints
+      devices/page.tsx              ← CRUD dispositivos (mapping a checkpoint)
+      categories/page.tsx           ← Categorías (read-only)
+      settings/page.tsx             ← Config (read-only)
+  ```
+
+## Features implementadas
+
+- [x] FEATURE-001: Scaffold + Dashboard Público
+- [x] FEATURE-002: Correcciones admin + auth + static export
+- [x] FEATURE-003: Fix WebSocket público (guards `status !== "ok"` y `bib === null` en handlers, filtro defensivo en event-feed), admin dashboard completo (8 páginas: dashboard, revision, events, cyclists+CSV import, checkpoints, devices, categories, settings), admin-header con 8 nav links + active state, login redirige a `/admin/dashboard`
+- [x] FEATURE-004: Checkpoints con `distances: Record<string, number>` (UI filas dinámicas por circuito), devices CRUD completo con dropdown de checkpoints, schemas/api/hooks actualizados para `distances` en vez de `distance_km`
+
+## Dashboard público (onepage)
+
+- **Hero section**: Fondo con imagen (`/branding/042.png`), logo, logo_name, título, subtítulo, animaciones de entrada escalonadas
+- **Modo TV**: Botón en hero (top-right). Fullscreen con carrusel de detecciones (izq), torta rotativa por circuito (der), flash de 30s en nueva detección
+- **Content section**: Stats, filtros, ranking (podio con medallas top 3 + lista 4-10), feed de eventos. Todo con fade-in al scroll
+- **Detail dialogs**: Click en ranking o feed abre dialog con layout horizontal (imagen izq 60%, datos der 40%)
+
+## Token expiration
+
+- `auth.tsx`: Guarda `admin_token_expires` (timestamp) en localStorage al login. Al cargar, si está vencido limpia token.
+- `api.ts`: Interceptor axios en responses 401 (excepto login) → limpia token + redirige a `/admin/login`.
+- Doble protección: client-side (expiración local) + server-side (401 del backend).
