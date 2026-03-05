@@ -46,10 +46,11 @@ src/
         categories/page.tsx           # Categorias (read-only)
         settings/page.tsx             # Config (read-only)
   components/
-    stats-overview.tsx                # Grafico de torta + stats
-    ranking-preview.tsx               # Top 10 con podio
-    event-feed.tsx                    # Feed de detecciones
-    filters-bar.tsx                   # Filtros (checkpoint, categoria, circuito, busqueda)
+    cyclist-search.tsx                # Buscador publico de ciclistas (nombre/numero) con timeline
+    stats-overview.tsx                # Grafico de torta global + stats con glow
+    ranking-preview.tsx               # Top 10 con podio visual (medallas stepped)
+    event-feed.tsx                    # Feed de detecciones con featured card + indicador en vivo
+    filters-bar.tsx                   # Filtros (checkpoint, categoria, circuito, genero, busqueda)
     tv-mode.tsx                       # Modo TV fullscreen
     fade-in.tsx                       # Animacion scroll
     connection-status.tsx             # Indicador WebSocket
@@ -67,8 +68,7 @@ src/
     use-api.ts                        # React Query hooks (publico)
     use-admin-api.ts                  # React Query hooks (admin)
     use-websocket.ts                  # Hook WebSocket
-  types/
-    index.ts                          # Re-export de tipos
+  types/                              # (tipos derivados de Zod en schemas.ts)
 ```
 
 ## Modo TV
@@ -91,6 +91,8 @@ Boton "Modo TV" en la seccion de contenido del dashboard publico. Abre una vista
 | GET | `/api/v1/public/leaderboard` | Clasificacion por checkpoint |
 | GET | `/api/v1/public/filters` | Opciones de filtros (checkpoints, categorias, distancias) |
 | GET | `/api/v1/public/events/{id}/image` | Imagen de un evento |
+| GET | `/api/v1/public/cyclists/search?q=` | Buscar ciclista por nombre o numero |
+| GET | `/api/v1/public/cyclists/{numero}` | Detalle de ciclista con detecciones |
 | WS | `/ws/public` | WebSocket para actualizaciones en tiempo real |
 
 Query params comunes: `checkpoint_id`, `category`, `distance_label`, `circuito`, `categoria`, `genero`, `q`, `limit`.
