@@ -61,6 +61,47 @@ export const LeaderboardResponseSchema = z.object({
   entries: z.array(LeaderboardEntrySchema),
 });
 
+// === Public Cyclist Search + Detail ===
+
+export const CyclistSearchResultSchema = z.object({
+  id: z.number(),
+  numero: z.number(),
+  nombre: z.string(),
+  apellido: z.string(),
+  circuito: z.string().nullable(),
+  genero: z.string().nullable(),
+  categoria: z.string().nullable(),
+  status: z.string(),
+});
+
+export const CyclistSearchResponseSchema = z.object({
+  results: z.array(CyclistSearchResultSchema),
+});
+
+export const CyclistDetectionSchema = z.object({
+  event_id: z.number(),
+  checkpoint_id: z.string(),
+  checkpoint_name: z.string().nullable(),
+  ts: z.string(),
+  elapsed_seconds: z.number().nullable(),
+  image_url: z.string().nullable(),
+});
+
+export const PublicCyclistDetailSchema = z.object({
+  id: z.number(),
+  numero: z.number(),
+  nombre: z.string(),
+  apellido: z.string(),
+  circuito: z.string().nullable(),
+  genero: z.string().nullable(),
+  categoria: z.string().nullable(),
+  localidad: z.string().nullable(),
+  hora_salida: z.string().nullable(),
+  status: z.string(),
+  hora_llegada: z.string().nullable(),
+  detections: z.array(CyclistDetectionSchema),
+});
+
 // === Admin Schemas ===
 
 export const AdminEventSchema = z.object({
@@ -149,3 +190,7 @@ export type ImportResponse = z.infer<typeof ImportResponseSchema>;
 export type AdminCheckpoint = z.infer<typeof AdminCheckpointSchema>;
 export type Device = z.infer<typeof DeviceSchema>;
 export type CategorySummary = z.infer<typeof CategorySummarySchema>;
+export type CyclistSearchResult = z.infer<typeof CyclistSearchResultSchema>;
+export type CyclistSearchResponse = z.infer<typeof CyclistSearchResponseSchema>;
+export type CyclistDetection = z.infer<typeof CyclistDetectionSchema>;
+export type PublicCyclistDetail = z.infer<typeof PublicCyclistDetailSchema>;

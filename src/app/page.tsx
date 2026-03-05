@@ -10,6 +10,7 @@ import { ConnectionStatus } from "@/components/connection-status";
 import { FadeIn } from "@/components/fade-in";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { TvMode } from "@/components/tv-mode";
+import { CyclistSearch } from "@/components/cyclist-search";
 import { ChevronDown, Monitor } from "lucide-react";
 import type { FeedParams } from "@/lib/api";
 
@@ -136,10 +137,14 @@ export default function DashboardPage() {
       >
         <main className="container mx-auto space-y-6 px-4 py-10">
           <FadeIn>
-            <StatsOverview circuito={statsCircuito} categoria={statsCategoria} genero={statsGenero} />
+            <CyclistSearch />
           </FadeIn>
 
           <FadeIn delay={100}>
+            <StatsOverview />
+          </FadeIn>
+
+          <FadeIn delay={150}>
             <FiltersBar
               checkpointId={checkpointId}
               category={category}

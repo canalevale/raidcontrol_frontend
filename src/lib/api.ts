@@ -6,6 +6,8 @@ import {
   PublicFeedResponseSchema,
   LeaderboardResponseSchema,
   FiltersResponseSchema,
+  CyclistSearchResponseSchema,
+  PublicCyclistDetailSchema,
   AdminEventSchema,
   DashboardStatsSchema,
   CyclistSchema,
@@ -17,6 +19,8 @@ import {
   type PublicEvent,
   type LeaderboardResponse,
   type FiltersResponse,
+  type CyclistSearchResponse,
+  type PublicCyclistDetail,
   type AdminEvent,
   type DashboardStats,
   type Cyclist,
@@ -108,6 +112,16 @@ export async function fetchLeaderboard(
 export async function fetchFilters(): Promise<FiltersResponse> {
   const { data } = await client.get("/api/v1/public/filters");
   return FiltersResponseSchema.parse(data);
+}
+
+export async function searchCyclists(q: string): Promise<CyclistSearchResponse> {
+  const { data } = await client.get("/api/v1/public/cyclists/search", { params: { q } });
+  return CyclistSearchResponseSchema.parse(data);
+}
+
+export async function fetchCyclistByNumber(numero: number): Promise<PublicCyclistDetail> {
+  const { data } = await client.get(`/api/v1/public/cyclists/${numero}`);
+  return PublicCyclistDetailSchema.parse(data);
 }
 
 export function getEventImageUrl(eventId: number): string {
