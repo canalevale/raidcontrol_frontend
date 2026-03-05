@@ -32,10 +32,6 @@ export default function DashboardPage() {
     ...(search && { q: search }),
   };
 
-  const statsCircuito = distanceLabel !== "all" ? distanceLabel : undefined;
-  const statsCategoria = category !== "all" ? category : undefined;
-  const statsGenero = genero !== "all" ? genero : undefined;
-
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
   }, []);
@@ -133,7 +129,7 @@ export default function DashboardPage() {
       {/* ── Content Section ── */}
       <section
         id="content"
-        className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50"
+        className="min-h-screen bg-gradient-to-b from-[#FAFAFA] via-[#EEEEEE] to-[#FAFAFA]" 
       >
         <main className="container mx-auto space-y-6 px-4 py-10">
           <FadeIn>
@@ -159,7 +155,7 @@ export default function DashboardPage() {
             />
           </FadeIn>
 
-          <FadeIn delay={200}>
+          <FadeIn delay={250}>
             <div className="grid gap-6 lg:grid-cols-2">
               <RankingPreview
                 checkpointId={checkpointId !== "all" ? checkpointId : undefined}
@@ -172,7 +168,7 @@ export default function DashboardPage() {
           </FadeIn>
         </main>
 
-        <footer className="border-t bg-white/80 py-4 text-center text-sm text-muted-foreground">
+        <footer className="border-t border-white/10 py-4 text-center text-sm text-white/50">
           Raid Control &mdash; Seguimiento en tiempo real
         </footer>
       </section>
