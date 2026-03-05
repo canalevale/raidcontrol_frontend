@@ -57,9 +57,10 @@ raid_control_frontend/
 │   │   ├── ui/                # shadcn/ui components
 │   │   ├── tv-mode.tsx        # Modo TV fullscreen (carrusel + torta rotativa + flash)
 │   │   ├── fade-in.tsx        # Animación scroll (Intersection Observer)
-│   │   ├── ranking-preview.tsx # Top 10 con podio (medallas) + detail dialog
-│   │   ├── event-feed.tsx     # Feed de detecciones + detail dialog horizontal
-│   │   ├── stats-overview.tsx # Gráfico de torta + stats
+│   │   ├── cyclist-search.tsx # Buscador público de ciclistas (nombre/número) con timeline de checkpoints
+│   │   ├── ranking-preview.tsx # Top 10 con podio visual (medallas stepped) + detail dialog
+│   │   ├── event-feed.tsx     # Feed de detecciones con featured card + timeline vertical + indicador en vivo
+│   │   ├── stats-overview.tsx # Gráfico de torta (siempre global) + stats con glow
 │   │   ├── filters-bar.tsx    # Filtros (checkpoint, categoría, circuito, género, búsqueda)
 │   │   ├── connection-status.tsx # Indicador WebSocket
 │   │   ├── admin-guard.tsx    # Auth guard para admin
@@ -77,8 +78,7 @@ raid_control_frontend/
 │   │   ├── use-api.ts         # React Query hooks (público)
 │   │   ├── use-admin-api.ts   # React Query hooks (admin CRUD)
 │   │   └── use-websocket.ts   # Hook de WebSocket (filtrado: solo ok + bib)
-│   └── types/
-│       └── index.ts           # TypeScript types (derivados de Zod)
+│   └── types/                 # (vacío — tipos derivados de Zod en schemas.ts)
 ├── .env.local                 # Variables de entorno locales
 ├── next.config.js
 ├── tailwind.config.js
@@ -104,6 +104,8 @@ Endpoints públicos (no requieren auth):
 - `GET /api/v1/public/leaderboard` — Clasificación por checkpoint
 - `GET /api/v1/public/filters` — Opciones de filtros disponibles
 - `GET /api/v1/public/events/{id}/image` — Imagen de un evento
+- `GET /api/v1/public/cyclists/search?q=` — Buscar ciclista por nombre o número
+- `GET /api/v1/public/cyclists/{numero}` — Detalle de ciclista con detecciones
 - `WS /ws/public` — WebSocket para actualizaciones en tiempo real
 
 Endpoints admin (requieren JWT Bearer):
@@ -185,12 +187,16 @@ npm run type-check   # TypeScript check (si está configurado)
 - [x] FEATURE-002: Correcciones admin + auth + static export
 - [x] FEATURE-003: Fix WebSocket público (guards `status !== "ok"` y `bib === null` en handlers, filtro defensivo en event-feed), admin dashboard completo (8 páginas: dashboard, revision, events, cyclists+CSV import, checkpoints, devices, categories, settings), admin-header con 8 nav links + active state, login redirige a `/admin/dashboard`
 - [x] FEATURE-004: Checkpoints con `distances: Record<string, number>` (UI filas dinámicas por circuito), devices CRUD completo con dropdown de checkpoints, schemas/api/hooks actualizados para `distances` en vez de `distance_km`
+- [x] FEATURE-006: Fix gráfico de torta (siempre global, sin filtros internos), buscador público de ciclistas por nombre/número con debounce + auto-select + detail card con timeline horizontal de checkpoints, rediseño visual de Top 10 (podio stepped con medallas) y feed de detecciones (featured card + timeline vertical + indicador en vivo), eliminación de código muerto (`types/index.ts`)
 
 ## Dashboard público (onepage)
 
 - **Hero section**: Fondo con imagen (`/branding/042.png`), logo, logo_name, título, subtítulo, animaciones de entrada escalonadas
 - **Modo TV**: Botón en hero (top-right). Fullscreen con carrusel de detecciones (izq), torta rotativa por circuito (der), flash de 30s en nueva detección
-- **Content section**: Stats, filtros, ranking (podio con medallas top 3 + lista 4-10), feed de eventos. Todo con fade-in al scroll
+- **Cyclist search**: Sección con fondo sólido azul oscuro (`from-[#1d2f79] via-[#2a3d8f] to-[#1a2660]`), búsqueda por nombre o número con debounce 300ms, auto-select si numérico con 1 resultado, lista de resultados clickeable, detail card con timeline horizontal de checkpoints (stepper verde)
+- **Content section**: Stats (torta global sin filtros), filtros, ranking + feed en grid 2 columnas. Todo con fade-in al scroll
+- **Ranking (Top 10)**: Podio visual stepped [2do, 1ro, 3ro] con alturas diferentes (h-28, h-36, h-24), medallas emoji, border-b-4 colored, hover scale. Lista 4-10 con border-l hover
+- **Event Feed**: Indicador "EN VIVO" pulsante (animate-ping), featured card (última detección con imagen h-48 + gradient overlay), timeline vertical con dots que cambian a naranja en hover, mini thumbnails
 - **Detail dialogs**: Click en ranking o feed abre dialog con layout horizontal (imagen izq 60%, datos der 40%)
 
 ## Token expiration
