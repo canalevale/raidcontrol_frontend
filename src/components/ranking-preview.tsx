@@ -22,9 +22,9 @@ interface RankingPreviewProps {
 }
 
 const MEDAL_CONFIG = [
-  { emoji: "\uD83E\uDD47", color: "#EAB308", bgFrom: "from-yellow-400/20", bgTo: "to-yellow-500/5", border: "border-yellow-300", label: "1er puesto", height: "h-36" },
-  { emoji: "\uD83E\uDD48", color: "#94A3B8", bgFrom: "from-slate-300/20", bgTo: "to-slate-400/5", border: "border-slate-300", label: "2do puesto", height: "h-28" },
-  { emoji: "\uD83E\uDD49", color: "#D97706", bgFrom: "from-amber-400/20", bgTo: "to-amber-500/5", border: "border-amber-300", label: "3er puesto", height: "h-24" },
+  { emoji: "\uD83E\uDD47", color: "#EAB308", bgFrom: "from-yellow-400/20", bgTo: "to-yellow-500/5", border: "border-yellow-300", label: "1er puesto", height: "h-44" },
+  { emoji: "\uD83E\uDD48", color: "#94A3B8", bgFrom: "from-slate-300/20", bgTo: "to-slate-400/5", border: "border-slate-300", label: "2do puesto", height: "h-40" },
+  { emoji: "\uD83E\uDD49", color: "#D97706", bgFrom: "from-amber-400/20", bgTo: "to-amber-500/5", border: "border-amber-300", label: "3er puesto", height: "h-34" },
 ] as const;
 
 export function RankingPreview({
