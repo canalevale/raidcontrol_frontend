@@ -1,6 +1,7 @@
 "use client";
 
-import { usePublicStats } from "@/hooks/use-api";
+import { useState } from "react";
+import { usePublicStats, useFilters } from "@/hooks/use-api";
 import { STATUS_COLORS } from "@/lib/constants";
 import { Users, Bike, Flag, XCircle, Activity } from "lucide-react";
 import {
@@ -12,7 +13,19 @@ import {
 } from "recharts";
 
 export function StatsOverview() {
-  const { data: stats, isLoading } = usePublicStats();
+  const { data: filters } = useFilters();
+  const [circuito, setCircuito] = useState<string>("");
+  const [categoria, setCategoria] = useState<string>("");
+  const [genero, setGenero] = useState<string>("");
+
+  const statsParams = {
+    ...(circuito && { circuito }),
+    ...(categoria && { categoria }),
+    ...(genero && { genero }),
+  };
+  const { data: stats, isLoading } = usePublicStats(
+    Object.keys(statsParams).length > 0 ? statsParams : undefined
+  );
 
   const chartData = stats
     ? [
@@ -61,6 +74,48 @@ export function StatsOverview() {
         </div>
         <h3 className="text-lg font-bold text-slate-900">Estado de la Carrera</h3>
       </div>
+
+      {/* Filtros independientes */}
+      {filters && (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {filters.distances.length > 0 && (
+            <select
+              value={circuito}
+              onChange={(e) => setCircuito(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todos los circuitos</option>
+              {filters.distances.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          )}
+          {filters.categories.length > 0 && (
+            <select
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todas las categorías</option>
+              {filters.categories.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          )}
+          {filters.genders.length > 0 && (
+            <select
+              value={genero}
+              onChange={(e) => setGenero(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todos los géneros</option>
+              {filters.genders.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex flex-col items-center gap-8 lg:flex-row">
