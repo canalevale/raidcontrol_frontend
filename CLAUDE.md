@@ -55,9 +55,11 @@ raid_control_frontend/
 │   │   └── page.tsx           # Dashboard público (HOME — hero + content onepage)
 │   ├── components/
 │   │   ├── ui/                # shadcn/ui components
-│   │   ├── tv-mode.tsx        # Modo TV fullscreen (carrusel + torta rotativa + flash)
+│   │   ├── countdown-timer.tsx # Cuenta regresiva configurable (días/horas/min/seg)
+│   │   ├── tv-mode.tsx        # Modo TV fullscreen (carrusel + torta rotativa + flash + countdown)
 │   │   ├── fade-in.tsx        # Animación scroll (Intersection Observer)
-│   │   ├── cyclist-search.tsx # Buscador público de ciclistas (nombre/número) con timeline de checkpoints
+│   │   ├── cyclist-search.tsx # Buscador público de ciclistas con mapa interactivo de circuito + timeline
+│   │   ├── route-map.tsx     # Mapa SVG interactivo del circuito con progreso del ciclista
 │   │   ├── ranking-preview.tsx # Top 10 con podio visual (medallas stepped) + detail dialog
 │   │   ├── event-feed.tsx     # Feed de detecciones con featured card + timeline vertical + indicador en vivo
 │   │   ├── stats-overview.tsx # Gráfico de torta (siempre global) + stats con glow
@@ -72,13 +74,14 @@ raid_control_frontend/
 │   │   ├── auth.tsx           # AuthProvider context (JWT + expiración)
 │   │   ├── schemas.ts         # Zod schemas (mirror del backend)
 │   │   ├── websocket.ts       # Cliente WebSocket con reconexión
+│   │   ├── route-model.ts     # Definiciones de rutas/circuitos (230km, 370km)
+│   │   ├── progress.ts        # Lógica pura para derivar progreso visual del ciclista en ruta
 │   │   ├── utils.ts           # Helpers (formateo, tiempo, etc.)
 │   │   └── constants.ts       # Colores, labels, config
 │   ├── hooks/
 │   │   ├── use-api.ts         # React Query hooks (público)
 │   │   ├── use-admin-api.ts   # React Query hooks (admin CRUD)
 │   │   └── use-websocket.ts   # Hook de WebSocket (filtrado: solo ok + bib)
-│   └── types/                 # (vacío — tipos derivados de Zod en schemas.ts)
 ├── .env.local                 # Variables de entorno locales
 ├── next.config.js
 ├── tailwind.config.js
@@ -127,6 +130,9 @@ Endpoints admin (requieren JWT Bearer):
 - `DELETE /api/v1/admin/devices/{id}` — Eliminar dispositivo
 - `GET /api/v1/admin/categories` — Lista categorías (agregación)
 - `GET /api/v1/admin/settings` — Config actual (read-only)
+- `GET /api/v1/public/race-settings` — Fecha de largada + countdown activo (público, sin auth)
+- `GET /api/v1/admin/race-settings` — Leer config de largada
+- `PUT /api/v1/admin/race-settings` — Actualizar fecha de largada (o null para desactivar)
 
 ## Convenciones
 
@@ -178,7 +184,7 @@ npm run type-check   # TypeScript check (si está configurado)
       checkpoints/page.tsx          ← CRUD checkpoints
       devices/page.tsx              ← CRUD dispositivos (mapping a checkpoint)
       categories/page.tsx           ← Categorías (read-only)
-      settings/page.tsx             ← Config (read-only)
+      settings/page.tsx             ← Config (read-only) + cuenta regresiva (editable)
   ```
 
 ## Features implementadas
@@ -188,16 +194,26 @@ npm run type-check   # TypeScript check (si está configurado)
 - [x] FEATURE-003: Fix WebSocket público (guards `status !== "ok"` y `bib === null` en handlers, filtro defensivo en event-feed), admin dashboard completo (8 páginas: dashboard, revision, events, cyclists+CSV import, checkpoints, devices, categories, settings), admin-header con 8 nav links + active state, login redirige a `/admin/dashboard`
 - [x] FEATURE-004: Checkpoints con `distances: Record<string, number>` (UI filas dinámicas por circuito), devices CRUD completo con dropdown de checkpoints, schemas/api/hooks actualizados para `distances` en vez de `distance_km`
 - [x] FEATURE-006: Fix gráfico de torta (siempre global, sin filtros internos), buscador público de ciclistas por nombre/número con debounce + auto-select + detail card con timeline horizontal de checkpoints, rediseño visual de Top 10 (podio stepped con medallas) y feed de detecciones (featured card + timeline vertical + indicador en vivo), eliminación de código muerto (`types/index.ts`)
+- [x] FEATURE-007: Cuenta regresiva de largada configurable desde admin. Countdown en hero + overlay blur/grayscale en contenido. Modo TV muestra fullscreen con logo + countdown. Polling cada 30s. Admin settings con input datetime-local + guardar/desactivar. **Requiere backend** (modelo `RaceSetting`, endpoints `race-settings`)
 
 ## Dashboard público (onepage)
 
-- **Hero section**: Fondo con imagen (`/branding/042.png`), logo, logo_name, título, subtítulo, animaciones de entrada escalonadas
-- **Modo TV**: Botón en hero (top-right). Fullscreen con carrusel de detecciones (izq), torta rotativa por circuito (der), flash de 30s en nueva detección
-- **Cyclist search**: Sección con fondo sólido azul oscuro (`from-[#1d2f79] via-[#2a3d8f] to-[#1a2660]`), búsqueda por nombre o número con debounce 300ms, auto-select si numérico con 1 resultado, lista de resultados clickeable, detail card con timeline horizontal de checkpoints (stepper verde)
+- **Hero section**: Fondo con imagen (`/branding/042.png`), logo, logo_name, título, subtítulo, animaciones de entrada escalonadas. Si hay countdown activo, muestra `<CountdownTimer>` y oculta el scroll indicator.
+- **Countdown**: Si `race_start_time` está configurado y es futuro, el contenido inferior se bloquea con overlay blur + grayscale + pointer-events-none. Cuando llega a 0 o el admin desactiva, se revela con transición.
+- **Modo TV**: Botón en hero (top-right). Fullscreen con carrusel de detecciones (izq), torta rotativa por circuito (der), flash de 30s en nueva detección. Si countdown activo, muestra overlay fullscreen con logo + countdown en lugar del contenido normal.
+- **Cyclist search**: Sección con fondo sólido azul oscuro (`from-[#1d2f79] via-[#2a3d8f] to-[#1a2660]`), búsqueda por nombre o número con debounce 300ms, auto-select si numérico con 1 resultado, lista de resultados clickeable, detail card con mapa SVG interactivo del circuito + barra de progreso + timeline de checkpoints (fallback a lista simple si el circuito no tiene SVG)
 - **Content section**: Stats (torta global sin filtros), filtros, ranking + feed en grid 2 columnas. Todo con fade-in al scroll
-- **Ranking (Top 10)**: Podio visual stepped [2do, 1ro, 3ro] con alturas diferentes (h-28, h-36, h-24), medallas emoji, border-b-4 colored, hover scale. Lista 4-10 con border-l hover
+- **Ranking (Top 10)**: Podio visual stepped [2do, 1ro, 3ro] con alturas diferentes (h-40, h-44, h-36), medallas emoji, border-b-4 colored, hover scale. Lista 4-10 con border-l hover
 - **Event Feed**: Indicador "EN VIVO" pulsante (animate-ping), featured card (última detección con imagen h-48 + gradient overlay), timeline vertical con dots que cambian a naranja en hover, mini thumbnails
 - **Detail dialogs**: Click en ranking o feed abre dialog con layout horizontal (imagen izq 60%, datos der 40%)
+
+## Visualización de circuitos (Route Maps)
+
+- **Modelo**: `route-model.ts` define `ROUTE_230KM` (8 checkpoints) y `ROUTE_370KM` (12 checkpoints) con secuencia ordenada de checkpoints y segmentos derivados. Circuitos cerrados (el último segmento vuelve al inicio).
+- **Progreso**: `progress.ts` calcula el estado visual del ciclista (checkpoints/segmentos activos, abandonados o pendientes) a partir de sus detecciones y status.
+- **Componente**: `route-map.tsx` renderiza el SVG del circuito con colores dinámicos (verde=recorrido, rojo=abandonado, gris=pendiente), overlays interactivos con popover en cada checkpoint (nombre, distancia, hora de paso).
+- **SVGs**: `/public/branding/230km-circ.svg` y `370km-circ.svg`. Convención de IDs: `pc-{checkpointId}` para checkpoints, `seg-{fromId}-{toId}` para segmentos.
+- **Integración**: `cyclist-search.tsx` usa `findRouteByCircuito()` para matchear el circuito del ciclista, calcula progreso con `getRiderProgress()`, y renderiza `<RouteMap>`. Si no hay SVG para el circuito, muestra fallback con lista de checkpoints.
 
 ## Token expiration
 
