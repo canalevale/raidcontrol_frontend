@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { usePublicFeed, usePublicStats, useFilters } from "@/hooks/use-api";
+import { usePublicFeed, usePublicStats, useFilters, useRaceSettings } from "@/hooks/use-api";
+import { CountdownTimer } from "./countdown-timer";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { STATUS_COLORS } from "@/lib/constants";
 import { formatElapsedTime, formatTimeAgo } from "@/lib/utils";
@@ -40,10 +41,20 @@ export function TvMode({ onExit }: TvModeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { isConnected } = useWebSocket();
 
+  // Race countdown
+  const { data: raceSettings } = useRaceSettings();
+  const isCountdownActive = raceSettings?.countdown_active ?? false;
+  const raceStartTime = raceSettings?.race_start_time ?? null;
+  const [countdownFinished, setCountdownFinished] = useState(false);
+  const isTvBlocked = isCountdownActive && !countdownFinished;
+
   // Data
   const { data: filters } = useFilters();
   const { data: events } = usePublicFeed({});
   const distances = filters?.distances ?? [];
+
+  const cpName = (id: string) =>
+    filters?.checkpoints.find((c) => c.checkpoint_id === id)?.name ?? id;
 
   const filteredEvents = useMemo(
     () => events?.filter((e) => e.bib_number !== null && e.status === "ok") ?? [],
@@ -172,8 +183,28 @@ export function TvMode({ onExit }: TvModeProps) {
       ref={containerRef}
       className="fixed inset-0 z-[100] flex flex-col bg-white text-foreground"
     >
+      {/* Countdown blocking overlay */}
+      {isTvBlocked && raceStartTime && (
+        <div className="absolute inset-0 z-[120] flex flex-col items-center justify-center bg-gradient-to-b from-[#1d2f79] via-[#2a3d8f] to-[#1a2660]">
+          <Image
+            src="/branding/logo.png"
+            alt="Raid Control"
+            width={160}
+            height={160}
+            className="mb-8 h-40 w-40 object-contain"
+          />
+          <CountdownTimer
+            targetDate={raceStartTime}
+            onFinished={() => setCountdownFinished(true)}
+          />
+          <p className="mt-8 text-sm font-medium uppercase tracking-[0.2em] text-white/40">
+            Seguimiento en vivo
+          </p>
+        </div>
+      )}
+
       {/* Flash overlay for new detection */}
-      {flashEvent && (
+      {flashEvent && !isTvBlocked && (
         <div className="absolute inset-0 z-[110] flex items-center justify-center bg-white animate-in fade-in duration-500">
           <div className="flex flex-col items-center gap-6 p-8 max-w-4xl w-full">
             {/* Image */}
@@ -206,7 +237,7 @@ export function TvMode({ onExit }: TvModeProps) {
               <div className="mt-2 flex items-center gap-6 text-lg text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <MapPin className="h-5 w-5" />
-                  {flashEvent.checkpoint_id}
+                  {cpName(flashEvent.checkpoint_id)}
                 </span>
                 {flashEvent.elapsed_seconds !== null && (
                   <span className="flex items-center gap-1.5 font-mono font-bold text-[#1d2f79]">
@@ -268,7 +299,7 @@ export function TvMode({ onExit }: TvModeProps) {
                 <div className="flex items-center gap-5 text-base text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-4 w-4" />
-                    {currentEvent.checkpoint_id}
+                    {cpName(currentEvent.checkpoint_id)}
                   </span>
                   <span className="flex items-center gap-1.5">
                     <Clock className="h-4 w-4" />

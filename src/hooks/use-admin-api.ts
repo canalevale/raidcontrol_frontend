@@ -21,6 +21,8 @@ import {
   deleteAdminDevice,
   fetchAdminCategories,
   fetchAdminSettings,
+  fetchAdminRaceSettings,
+  updateAdminRaceSettings,
 } from "@/lib/api";
 import type { Cyclist } from "@/lib/schemas";
 
@@ -276,5 +278,24 @@ export function useAdminSettings() {
     queryKey: ["admin-settings"],
     queryFn: fetchAdminSettings,
     staleTime: 60000,
+  });
+}
+
+// --- Race Settings ---
+
+export function useAdminRaceSettings() {
+  return useQuery({
+    queryKey: ["admin-race-settings"],
+    queryFn: fetchAdminRaceSettings,
+  });
+}
+
+export function useUpdateRaceSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updateAdminRaceSettings,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-race-settings"] });
+    },
   });
 }

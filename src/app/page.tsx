@@ -9,8 +9,10 @@ import { FiltersBar } from "@/components/filters-bar";
 import { ConnectionStatus } from "@/components/connection-status";
 import { FadeIn } from "@/components/fade-in";
 import { useWebSocket } from "@/hooks/use-websocket";
+import { useRaceSettings } from "@/hooks/use-api";
 import { TvMode } from "@/components/tv-mode";
 import { CyclistSearch } from "@/components/cyclist-search";
+import { CountdownTimer } from "@/components/countdown-timer";
 import { ChevronDown, Monitor } from "lucide-react";
 import type { FeedParams } from "@/lib/api";
 
@@ -23,6 +25,11 @@ export default function DashboardPage() {
   const [tvMode, setTvMode] = useState(false);
 
   const { isConnected } = useWebSocket();
+  const { data: raceSettings } = useRaceSettings();
+  const isCountdownActive = raceSettings?.countdown_active ?? false;
+  const raceStartTime = raceSettings?.race_start_time ?? null;
+  const [countdownFinished, setCountdownFinished] = useState(false);
+  const isBlocked = isCountdownActive && !countdownFinished;
 
   const feedFilters: FeedParams = {
     ...(checkpointId !== "all" && { checkpoint_id: checkpointId }),
@@ -114,16 +121,28 @@ export default function DashboardPage() {
 
           {/* Accent line */}
           <div className="animate-hero-fade-up-delay-3 h-0.5 w-24 bg-gradient-to-r from-transparent via-[#fa9e59] to-transparent" />
+
+          {/* Countdown */}
+          {raceStartTime && isBlocked && (
+            <div className="animate-hero-fade-up-delay-4 mt-6">
+              <CountdownTimer
+                targetDate={raceStartTime}
+                onFinished={() => setCountdownFinished(true)}
+              />
+            </div>
+          )}
         </div>
 
         {/* Scroll indicator */}
-        <button
-          onClick={scrollToContent}
-          className="absolute bottom-6 z-10 animate-hero-fade-up-delay-4 cursor-pointer border-0 bg-transparent"
-          aria-label="Scroll a contenido"
-        >
-          <ChevronDown className="h-8 w-8 text-white/50 animate-bounce-slow" />
-        </button>
+        {!isBlocked && (
+          <button
+            onClick={scrollToContent}
+            className="absolute bottom-6 z-10 animate-hero-fade-up-delay-4 cursor-pointer border-0 bg-transparent"
+            aria-label="Scroll a contenido"
+          >
+            <ChevronDown className="h-8 w-8 text-white/50 animate-bounce-slow" />
+          </button>
+        )}
       </section>
 
       {/* ── Disclaimer ── */}
@@ -143,9 +162,18 @@ export default function DashboardPage() {
       {/* ── Content Section ── */}
       <section
         id="content"
-        className="min-h-screen bg-gradient-to-b from-[#FAFAFA] via-[#EEEEEE] to-[#FAFAFA]" 
+        className={`min-h-screen bg-gradient-to-b from-[#FAFAFA] via-[#EEEEEE] to-[#FAFAFA] relative ${
+          isBlocked ? "overflow-hidden" : ""
+        }`}
       >
-        <main className="container mx-auto space-y-6 px-4 py-10">
+        {isBlocked && (
+          <div className="absolute inset-0 z-30 bg-white/30 backdrop-blur-sm" />
+        )}
+        <main
+          className={`container mx-auto space-y-6 px-4 py-10 transition-all duration-1000 ${
+            isBlocked ? "grayscale pointer-events-none select-none" : ""
+          }`}
+        >
           <FadeIn>
             <CyclistSearch />
           </FadeIn>
@@ -181,10 +209,6 @@ export default function DashboardPage() {
             </div>
           </FadeIn>
         </main>
-
-        <footer className="border-t border-white/10 py-4 text-center text-sm text-white/50">
-          Raid Control &mdash; Seguimiento en tiempo real
-        </footer>
       </section>
 
       <footer className="border-t border-slate-200 bg-[#FAFAFA] py-4 text-center text-sm text-slate-400">

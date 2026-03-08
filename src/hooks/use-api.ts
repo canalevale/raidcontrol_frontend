@@ -8,6 +8,7 @@ import {
   fetchFilters,
   searchCyclists,
   fetchCyclistByNumber,
+  fetchRaceSettings,
   type StatsParams,
   type FeedParams,
   type LeaderboardParams,
@@ -59,5 +60,13 @@ export function useFilters() {
     queryKey: ["filters"],
     queryFn: fetchFilters,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useRaceSettings() {
+  return useQuery({
+    queryKey: ["race-settings"],
+    queryFn: fetchRaceSettings,
+    refetchInterval: 30000,
   });
 }

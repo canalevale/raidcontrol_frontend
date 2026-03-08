@@ -385,3 +385,31 @@ export async function fetchAdminSettings(): Promise<Record<string, unknown>> {
   });
   return data;
 }
+
+// --- Race Settings ---
+
+export async function fetchRaceSettings(): Promise<{
+  race_start_time: string | null;
+  countdown_active: boolean;
+}> {
+  const { data } = await client.get("/api/v1/public/race-settings");
+  return data;
+}
+
+export async function fetchAdminRaceSettings(): Promise<{
+  race_start_time: string | null;
+}> {
+  const { data } = await client.get("/api/v1/admin/race-settings", {
+    headers: getAuthHeaders(),
+  });
+  return data;
+}
+
+export async function updateAdminRaceSettings(body: {
+  race_start_time: string | null;
+}): Promise<{ race_start_time: string | null }> {
+  const { data } = await client.put("/api/v1/admin/race-settings", body, {
+    headers: getAuthHeaders(),
+  });
+  return data;
+}
