@@ -126,6 +126,20 @@ export default function DashboardPage() {
         </button>
       </section>
 
+      {/* ── Disclaimer ── */}
+      <div className="bg-amber-50 border-y border-amber-200 px-4 py-3">
+        <div className="container mx-auto flex gap-2 text-xs text-amber-800 leading-relaxed sm:text-sm">
+          <span className="shrink-0 mt-0.5">⚠️</span>
+          <p>
+            <strong>Aviso:</strong> RaCo es un sistema en etapa de prototipo, por lo que la
+            detección automática puede cometer errores ocasionales. Si observás algún dato
+            incorrecto, no te preocupes: todos los resultados son revisados posteriormente por
+            nuestros colaboradores. En esta edición, la detección en vivo se realiza únicamente
+            en la llegada (Santa Eleodora).
+          </p>
+        </div>
+      </div>
+
       {/* ── Content Section ── */}
       <section
         id="content"
@@ -172,6 +186,10 @@ export default function DashboardPage() {
           Raid Control &mdash; Seguimiento en tiempo real
         </footer>
       </section>
+
+      <footer className="border-t border-slate-200 bg-[#FAFAFA] py-4 text-center text-sm text-slate-400">
+        Raid Control &mdash; Seguimiento en tiempo real
+      </footer>
     </div>
   );
 }
