@@ -1,11 +1,20 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { useCyclistSearch, useCyclistDetail } from "@/hooks/use-api";
+import {
+  useCyclistSearch,
+  useCyclistDetail,
+  useFilters,
+} from "@/hooks/use-api";
 import { getEventImageUrl } from "@/lib/api";
 import { STATUS_COLORS, STATUS_LABELS } from "@/lib/constants";
 import { formatElapsedTime, formatTime } from "@/lib/utils";
+import { findRouteByCircuito } from "@/lib/route-model";
+import { getRiderProgress } from "@/lib/progress";
+import { RouteMap } from "@/components/route-map";
+import type { CheckpointLabel } from "@/components/route-map";
+import type { CyclistDetection } from "@/lib/schemas";
 import {
   Search,
   User,
@@ -19,6 +28,7 @@ import {
   X,
   ChevronRight,
   Camera,
+  Map as MapIcon,
 } from "lucide-react";
 import type { CyclistSearchResult } from "@/lib/schemas";
 
@@ -49,6 +59,7 @@ export function CyclistSearch() {
     useCyclistSearch(debouncedQuery);
   const { data: cyclist, isLoading: isLoadingDetail } =
     useCyclistDetail(selectedNumero);
+  const { data: filtersData } = useFilters();
 
   // Auto-select if numeric query with exactly 1 result
   useEffect(() => {
@@ -89,6 +100,94 @@ export function CyclistSearch() {
     ? STATUS_LABELS[cyclist.status] ?? cyclist.status
     : "";
   const StatusIcon = cyclist ? STATUS_ICON[cyclist.status] ?? Bike : Bike;
+
+  const routeDef = useMemo(
+    () => (cyclist ? findRouteByCircuito(cyclist.circuito) : undefined),
+    [cyclist]
+  );
+
+  const riderProgress = useMemo(() => {
+    if (!cyclist || !routeDef) return undefined;
+    return getRiderProgress(cyclist.detections, routeDef, cyclist.status);
+  }, [cyclist, routeDef]);
+
+  // Build checkpoint labels: merge filters metadata + detection data
+  const checkpointLabels = useMemo(() => {
+    if (!routeDef || !cyclist) return new Map<string, CheckpointLabel>();
+
+    // Index filters checkpoints by checkpoint_id
+    const filtersMap = new Map(
+      (filtersData?.checkpoints ?? []).map((cp) => [cp.checkpoint_id, cp])
+    );
+
+    // Index detections by checkpoint_id (keep last detection per checkpoint)
+    const detectionsMap = new Map(
+      cyclist.detections.map((d) => [d.checkpoint_id, d])
+    );
+
+    const labels = new Map<string, CheckpointLabel>();
+
+    for (const cpId of routeDef.checkpoints) {
+      const filterCp = filtersMap.get(cpId);
+      const detection = detectionsMap.get(cpId);
+
+      const label: CheckpointLabel = {
+        name:
+          detection?.checkpoint_name ??
+          filterCp?.name ??
+          `PC ${cpId}`,
+      };
+
+      // Distance for this circuit
+      if (filterCp?.distances) {
+        const dist = filterCp.distances[routeDef.id];
+        if (dist != null) label.distanceKm = dist;
+      }
+
+      // Detection info
+      if (detection) {
+        label.time = formatTime(detection.ts);
+        label.elapsedFormatted = formatElapsedTime(
+          detection.elapsed_seconds
+        );
+      }
+
+      labels.set(cpId, label);
+    }
+
+    return labels;
+  }, [routeDef, cyclist, filtersData]);
+
+  // Compute distance progress (km) for the progress bar
+  const distanceProgress = useMemo(() => {
+    if (!routeDef || !riderProgress || !checkpointLabels.size) return null;
+
+    // Total distance: max distanceKm across all route checkpoints (the meta / full circuit)
+    let totalKm = 0;
+    for (const cpId of routeDef.checkpoints) {
+      const km = checkpointLabels.get(cpId)?.distanceKm;
+      if (km != null && km > totalKm) totalKm = km;
+    }
+    // Also check the start checkpoint (meta) which may have the full circuit distance
+    const metaKm = checkpointLabels.get(routeDef.checkpoints[0])?.distanceKm;
+    if (metaKm != null && metaKm > totalKm) totalKm = metaKm;
+
+    if (!totalKm) return null;
+
+    // Current km: distance of last reached checkpoint
+    let currentKm = 0;
+    if (riderProgress.lastCheckpointId) {
+      const km = checkpointLabels.get(riderProgress.lastCheckpointId)?.distanceKm;
+      if (km != null) currentKm = km;
+    }
+
+    // If finished, full distance
+    if (cyclist?.status === "llego") currentKm = totalKm;
+
+    return { currentKm, totalKm };
+  }, [routeDef, riderProgress, checkpointLabels, cyclist?.status]);
+
+  const hasMap = routeDef && riderProgress;
 
   return (
     <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1d2f79] via-[#2a3d8f] to-[#1a2660]">
@@ -218,7 +317,7 @@ export function CyclistSearch() {
 
         {/* Cyclist detail card */}
         {cyclist && selectedNumero && !isLoadingDetail && (
-          <div className="mx-auto mt-8 max-w-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+          <div className="mx-auto mt-8 max-w-4xl animate-in fade-in slide-in-from-bottom-4 duration-500">
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.07] backdrop-blur-sm">
               {/* Header */}
               <div className="border-b border-white/10 p-5 sm:p-6">
@@ -274,101 +373,157 @@ export function CyclistSearch() {
                 </div>
               </div>
 
-              {/* Checkpoint timeline */}
+              {/* Map + checkpoint panel */}
               <div className="p-5 sm:p-6">
-                {cyclist.detections.length > 0 ? (
-                  <>
-                    <div className="mb-5 flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-white/40" />
-                      <h4 className="text-sm font-semibold text-white/60">
-                        Recorrido ({cyclist.detections.length}{" "}
-                        {cyclist.detections.length === 1
-                          ? "checkpoint"
-                          : "checkpoints"}
-                        )
-                      </h4>
+                {hasMap ? (
+                  <div className="grid gap-5 lg:grid-cols-[1fr,280px]">
+                    {/* Left: Map (constrained height on desktop) */}
+                    <div className="flex flex-col min-w-0">
+                      <div className="mb-3 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <MapIcon className="h-4 w-4 text-white/40" />
+                          <h4 className="text-sm font-semibold text-white/60">
+                            Circuito {routeDef.id}
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-white/40">
+                          <span className="flex items-center gap-1">
+                            <span className="inline-block h-2 w-2 rounded-full bg-[#22C55E]" />
+                            Recorrido
+                          </span>
+                          {cyclist.status === "abandono" && (
+                            <span className="flex items-center gap-1">
+                              <span className="inline-block h-2 w-2 rounded-full bg-[#EF4444]" />
+                              No completado
+                            </span>
+                          )}
+                          <span className="flex items-center gap-1">
+                            <span className="inline-block h-2 w-2 rounded-full bg-white/15" />
+                            Pendiente
+                          </span>
+                        </div>
+                      </div>
+                      <RouteMap
+                        route={routeDef}
+                        progress={riderProgress}
+                        labels={checkpointLabels}
+                      />
                     </div>
 
-                    {/* Horizontal stepper timeline */}
-                    <div className="overflow-x-auto pb-2">
-                      <div className="flex items-start gap-0 min-w-max">
-                        {cyclist.detections.map((det, idx) => {
-                          const isLast =
-                            idx === cyclist.detections.length - 1;
-                          return (
-                            <div key={det.event_id} className="flex items-start">
-                              {/* Step node */}
-                              <div className="flex flex-col items-center">
-                                <div
-                                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white shadow-md ${
-                                    isLast
-                                      ? "ring-2 ring-green-400/60 ring-offset-2 ring-offset-[#2a3d8f]"
-                                      : ""
-                                  }`}
-                                  style={{
-                                    backgroundColor: "#22C55E",
-                                  }}
-                                >
-                                  {idx + 1}
+                    {/* Right: Progress panel */}
+                    <div className="flex flex-col min-w-0">
+                      {/* Progress bar */}
+                      {distanceProgress && (
+                        <div className="mb-4 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+                          <div className="mb-2 flex items-center justify-between text-xs">
+                            <span className="font-semibold text-white/70">Progreso</span>
+                            <span className="font-bold text-white/90">
+                              {distanceProgress.currentKm}
+                              <span className="text-white/40"> / {distanceProgress.totalKm} km</span>
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${Math.round((distanceProgress.currentKm / distanceProgress.totalKm) * 100)}%`,
+                                backgroundColor:
+                                  cyclist.status === "abandono"
+                                    ? "#EF4444"
+                                    : "#22C55E",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Checkpoint timeline */}
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock className="h-3.5 w-3.5 text-white/40" />
+                        <h4 className="text-xs font-semibold text-white/50">
+                          Checkpoints alcanzados
+                        </h4>
+                      </div>
+
+                      {cyclist.detections.length > 0 ? (
+                        <div className="flex-1 overflow-y-auto max-h-[320px] px-1 pt-1 space-y-0 scrollbar-thin">
+                          {cyclist.detections.map((det, idx) => {
+                            const isLast = idx === cyclist.detections.length - 1;
+                            return (
+                              <div key={det.event_id} className="flex gap-2.5">
+                                <div className="flex flex-col items-center">
+                                  <div
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${
+                                      isLast
+                                        ? "ring-2 ring-green-400/50 ring-offset-1 ring-offset-transparent"
+                                        : ""
+                                    }`}
+                                    style={{ backgroundColor: "#22C55E" }}
+                                  >
+                                    {det.checkpoint_id}
+                                  </div>
+                                  {(isLast ? cyclist.status === "en_carrera" : true) && (
+                                    <div
+                                      className={`w-px flex-1 min-h-[12px] ${
+                                        isLast ? "bg-white/10" : "bg-green-400/30"
+                                      }`}
+                                    />
+                                  )}
                                 </div>
-                                <div className="mt-2 flex flex-col items-center text-center w-28">
-                                  <span className="text-xs font-semibold text-white/80 leading-tight">
+                                <div className="flex-1 min-w-0 pb-3">
+                                  <p className="text-xs font-semibold text-white/80 leading-tight truncate">
                                     {det.checkpoint_name ?? det.checkpoint_id}
-                                  </span>
-                                  <span className="mt-0.5 text-[11px] text-white/40">
-                                    {formatTime(det.ts)}
-                                  </span>
-                                  <span className="text-[11px] font-medium text-white/60">
-                                    {formatElapsedTime(det.elapsed_seconds)}
-                                  </span>
+                                  </p>
+                                  <div className="flex items-center gap-1.5 text-[10px] text-white/40">
+                                    <span>{formatTime(det.ts)}</span>
+                                    <span className="text-white/25">&middot;</span>
+                                    <span className="font-medium text-white/55">
+                                      {formatElapsedTime(det.elapsed_seconds)}
+                                    </span>
+                                  </div>
                                   {det.image_url && (
                                     <a
                                       href={getEventImageUrl(det.event_id)}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#fa9e59] hover:text-[#fbb97a]"
+                                      className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#fa9e59] hover:text-[#fbb97a]"
                                     >
-                                      <Camera className="h-3 w-3" />
-                                      Ver foto
+                                      <Camera className="h-2.5 w-2.5" />
+                                      Foto
                                     </a>
                                   )}
                                 </div>
                               </div>
-
-                              {/* Connector line */}
-                              {!isLast && (
-                                <div className="mt-5 h-0.5 w-12 shrink-0 bg-green-400/40" />
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        {/* Pending placeholder if en_carrera */}
-                        {cyclist.status === "en_carrera" && (
-                          <div className="flex items-start">
-                            <div className="mt-5 h-0.5 w-12 shrink-0 bg-white/10" />
-                            <div className="flex flex-col items-center">
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white/30">
-                                ?
+                            );
+                          })}
+                          {cyclist.status === "en_carrera" && (
+                            <div className="flex gap-2.5">
+                              <div className="flex flex-col items-center">
+                                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold text-white/30">
+                                  ?
+                                </div>
                               </div>
-                              <div className="mt-2 w-28 text-center">
-                                <span className="text-xs text-white/30">
-                                  Próximo...
-                                </span>
+                              <div className="flex-1 pb-2">
+                                <p className="text-xs text-white/30">Próximo...</p>
                               </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-1 flex-col items-center justify-center py-6 rounded-xl bg-white/[0.03]">
+                          <Bike className="mb-1.5 h-6 w-6 text-white/15" />
+                          <p className="text-xs text-white/30">
+                            Sin detecciones aún
+                          </p>
+                        </div>
+                      )}
                     </div>
-                  </>
-                ) : (
-                  <div className="py-6 text-center">
-                    <Bike className="mx-auto mb-2 h-8 w-8 text-white/20" />
-                    <p className="text-sm text-white/40">
-                      Sin detecciones registradas aún
-                    </p>
                   </div>
+                ) : (
+                  <FallbackCheckpointList
+                    detections={cyclist.detections}
+                    status={cyclist.status}
+                  />
                 )}
               </div>
 
@@ -387,5 +542,99 @@ export function CyclistSearch() {
         )}
       </div>
     </section>
+  );
+}
+
+/* ---------- Fallback list when route SVG is unavailable ---------- */
+
+function FallbackCheckpointList({
+  detections,
+  status,
+}: {
+  detections: CyclistDetection[];
+  status: string;
+}) {
+  if (detections.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-8">
+        <Bike className="mb-2 h-8 w-8 text-white/20" />
+        <p className="text-sm text-white/40">
+          Sin detecciones registradas aún
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="mb-3 flex items-center gap-2">
+        <Clock className="h-4 w-4 text-white/40" />
+        <h4 className="text-sm font-semibold text-white/60">
+          Checkpoints
+          <span className="ml-1 text-white/30">({detections.length})</span>
+        </h4>
+      </div>
+      <div className="space-y-0">
+        {detections.map((det, idx) => {
+          const isLast = idx === detections.length - 1;
+          return (
+            <div key={det.event_id} className="flex gap-3">
+              <div className="flex flex-col items-center">
+                <div
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+                    isLast
+                      ? "ring-2 ring-green-400/50 ring-offset-1 ring-offset-[#2a3d8f]"
+                      : ""
+                  }`}
+                  style={{ backgroundColor: "#22C55E" }}
+                >
+                  {idx + 1}
+                </div>
+                {!isLast && (
+                  <div className="w-0.5 flex-1 min-h-[16px] bg-green-400/30" />
+                )}
+                {isLast && status === "en_carrera" && (
+                  <div className="w-0.5 flex-1 min-h-[16px] bg-white/10" />
+                )}
+              </div>
+              <div className="flex-1 min-w-0 pb-4">
+                <p className="text-sm font-semibold text-white/80 leading-tight truncate">
+                  {det.checkpoint_name ?? det.checkpoint_id}
+                </p>
+                <div className="mt-0.5 flex items-center gap-2 text-[11px] text-white/40">
+                  <span>{formatTime(det.ts)}</span>
+                  <span className="font-medium text-white/55">
+                    {formatElapsedTime(det.elapsed_seconds)}
+                  </span>
+                </div>
+                {det.image_url && (
+                  <a
+                    href={getEventImageUrl(det.event_id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#fa9e59] hover:text-[#fbb97a]"
+                  >
+                    <Camera className="h-3 w-3" />
+                    Ver foto
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {status === "en_carrera" && (
+          <div className="flex gap-3">
+            <div className="flex flex-col items-center">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/30">
+                ?
+              </div>
+            </div>
+            <div className="flex-1 pb-2">
+              <p className="text-sm text-white/30">Próximo...</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

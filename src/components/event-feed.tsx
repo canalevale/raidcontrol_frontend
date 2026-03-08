@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { usePublicFeed } from "@/hooks/use-api";
+import { usePublicFeed, useFilters } from "@/hooks/use-api";
 import { formatElapsedTime, formatTimeAgo, formatTime } from "@/lib/utils";
 import { getEventImageUrl } from "@/lib/api";
 import { Radio, Clock, MapPin, Camera } from "lucide-react";
@@ -21,10 +21,15 @@ interface EventFeedProps {
 
 export function EventFeed({ filters }: EventFeedProps) {
   const { data: events, isLoading } = usePublicFeed(filters);
+  const { data: filtersData } = useFilters();
   const filteredEvents =
     events?.filter((e) => e.bib_number !== null && e.status === "ok") ?? [];
 
   const [selected, setSelected] = useState<PublicEvent | null>(null);
+
+  // Map checkpoint_id → name for display
+  const cpName = (id: string) =>
+    filtersData?.checkpoints.find((c) => c.checkpoint_id === id)?.name ?? id;
 
   const featured = filteredEvents[0] ?? null;
   const timeline = filteredEvents.slice(1);
@@ -109,7 +114,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                     <div className="flex items-center gap-3 text-sm text-white/60 flex-wrap">
                       <span className="flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" />
-                        {featured.checkpoint_id}
+                        {cpName(featured.checkpoint_id)}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
@@ -158,7 +163,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                           </span>
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400">
-                          <span>{event.checkpoint_id}</span>
+                          <span>{cpName(event.checkpoint_id)}</span>
                           <span>&middot;</span>
                           <span>{formatTimeAgo(event.ts)}</span>
                           {event.elapsed_seconds !== null && (
@@ -240,7 +245,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
                         <MapPin className="h-4 w-4" /> Checkpoint
                       </span>
-                      <span className="text-base font-semibold">{selected.checkpoint_id}</span>
+                      <span className="text-base font-semibold">{cpName(selected.checkpoint_id)}</span>
                     </div>
                     <div className="flex items-center justify-between border-b pb-3">
                       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
@@ -265,14 +270,6 @@ export function EventFeed({ filters }: EventFeedProps) {
                         <span className="text-sm text-muted-foreground">Tiempo</span>
                         <span className="font-mono text-lg font-bold text-[#1d2f79]">
                           {formatElapsedTime(selected.elapsed_seconds)}
-                        </span>
-                      </div>
-                    )}
-                    {selected.confidence !== null && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">Confianza</span>
-                        <span className="text-base font-semibold">
-                          {(selected.confidence * 100).toFixed(0)}%
                         </span>
                       </div>
                     )}

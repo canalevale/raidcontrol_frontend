@@ -24,7 +24,7 @@ interface RankingPreviewProps {
 const MEDAL_CONFIG = [
   { emoji: "\uD83E\uDD47", color: "#EAB308", bgFrom: "from-yellow-400/20", bgTo: "to-yellow-500/5", border: "border-yellow-300", label: "1er puesto", height: "h-44" },
   { emoji: "\uD83E\uDD48", color: "#94A3B8", bgFrom: "from-slate-300/20", bgTo: "to-slate-400/5", border: "border-slate-300", label: "2do puesto", height: "h-40" },
-  { emoji: "\uD83E\uDD49", color: "#D97706", bgFrom: "from-amber-400/20", bgTo: "to-amber-500/5", border: "border-amber-300", label: "3er puesto", height: "h-34" },
+  { emoji: "\uD83E\uDD49", color: "#D97706", bgFrom: "from-amber-400/20", bgTo: "to-amber-500/5", border: "border-amber-300", label: "3er puesto", height: "h-36" },
 ] as const;
 
 export function RankingPreview({
@@ -36,6 +36,8 @@ export function RankingPreview({
   const { data: filters } = useFilters();
   const [selected, setSelected] = useState<LeaderboardEntry | null>(null);
 
+  const cpName = (id: string) =>
+    filters?.checkpoints.find((c) => c.checkpoint_id === id)?.name ?? id;
   const metaCheckpoint = filters?.checkpoints.find((cp) => cp.is_meta);
   const effectiveCheckpointId =
     checkpointId ||
@@ -235,7 +237,7 @@ export function RankingPreview({
                     <span className="text-sm text-muted-foreground flex items-center gap-1.5">
                       <MapPin className="h-4 w-4" /> Checkpoint
                     </span>
-                    <span className="text-base font-semibold">{selected.checkpoint_id}</span>
+                    <span className="text-base font-semibold">{cpName(selected.checkpoint_id)}</span>
                   </div>
                   <div className="flex items-center justify-between border-b pb-3">
                     <span className="text-sm text-muted-foreground flex items-center gap-1.5">
