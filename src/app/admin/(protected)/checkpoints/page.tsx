@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "axios";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -112,7 +113,13 @@ export default function AdminCheckpointsPage() {
 
   const handleDelete = (checkpointId: string) => {
     if (confirm("Eliminar este checkpoint?")) {
-      deleteCheckpoint.mutate(checkpointId);
+      deleteCheckpoint.mutate(checkpointId, {
+        onError: (error: unknown) => {
+          const detail =
+            axios.isAxiosError(error) && error.response?.data?.detail;
+          alert(detail || "No se pudo eliminar el checkpoint");
+        },
+      });
     }
   };
 
