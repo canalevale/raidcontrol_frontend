@@ -38,8 +38,8 @@ export function formatTime(isoString: string): string {
     second: "2-digit",
     hour12: false,
   });
-  const ms = date.getMilliseconds();
-  return ms > 0 ? `${hms}.${ms.toString().padStart(3, "0")}` : hms;
+  const ms = date.getMilliseconds().toString().padStart(3, "0");
+  return `${hms}.${ms}`;
 }
 
 export function formatDateTime(isoString: string): string {
@@ -53,6 +53,6 @@ export function formatDateTime(isoString: string): string {
     second: "2-digit",
     hour12: false,
   });
-  const ms = date.getMilliseconds();
-  return ms > 0 ? `${base}.${ms.toString().padStart(3, "0")}` : base;
+  const ms = date.getMilliseconds().toString().padStart(3, "0");
+  return `${base}.${ms}`;
 }
