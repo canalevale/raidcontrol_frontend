@@ -6,6 +6,8 @@ import {
   PublicFeedResponseSchema,
   LeaderboardResponseSchema,
   FiltersResponseSchema,
+  CyclistSearchResponseSchema,
+  PublicCyclistDetailSchema,
   AdminEventSchema,
   DashboardStatsSchema,
   CyclistSchema,
@@ -17,6 +19,8 @@ import {
   type PublicEvent,
   type LeaderboardResponse,
   type FiltersResponse,
+  type CyclistSearchResponse,
+  type PublicCyclistDetail,
   type AdminEvent,
   type DashboardStats,
   type Cyclist,
@@ -108,6 +112,16 @@ export async function fetchLeaderboard(
 export async function fetchFilters(): Promise<FiltersResponse> {
   const { data } = await client.get("/api/v1/public/filters");
   return FiltersResponseSchema.parse(data);
+}
+
+export async function searchCyclists(q: string): Promise<CyclistSearchResponse> {
+  const { data } = await client.get("/api/v1/public/cyclists/search", { params: { q } });
+  return CyclistSearchResponseSchema.parse(data);
+}
+
+export async function fetchCyclistByNumber(numero: number): Promise<PublicCyclistDetail> {
+  const { data } = await client.get(`/api/v1/public/cyclists/${numero}`);
+  return PublicCyclistDetailSchema.parse(data);
 }
 
 export function getEventImageUrl(eventId: number): string {
@@ -367,6 +381,34 @@ export async function fetchAdminCategories(): Promise<CategorySummary[]> {
 
 export async function fetchAdminSettings(): Promise<Record<string, unknown>> {
   const { data } = await client.get("/api/v1/admin/settings", {
+    headers: getAuthHeaders(),
+  });
+  return data;
+}
+
+// --- Race Settings ---
+
+export async function fetchRaceSettings(): Promise<{
+  race_start_time: string | null;
+  countdown_active: boolean;
+}> {
+  const { data } = await client.get("/api/v1/public/race-settings");
+  return data;
+}
+
+export async function fetchAdminRaceSettings(): Promise<{
+  race_start_time: string | null;
+}> {
+  const { data } = await client.get("/api/v1/admin/race-settings", {
+    headers: getAuthHeaders(),
+  });
+  return data;
+}
+
+export async function updateAdminRaceSettings(body: {
+  race_start_time: string | null;
+}): Promise<{ race_start_time: string | null }> {
+  const { data } = await client.put("/api/v1/admin/race-settings", body, {
     headers: getAuthHeaders(),
   });
   return data;

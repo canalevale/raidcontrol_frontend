@@ -28,13 +28,15 @@ import {
   useAdminCheckpoints,
 } from "@/hooks/use-admin-api";
 import { getEventImageUrl } from "@/lib/api";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Plus, CheckCircle, XCircle, Trash2 } from "lucide-react";
 
 function toLocalDatetime(iso: string): string {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const ms = d.getMilliseconds().toString().padStart(3, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${ms}`;
 }
 
 function nowLocalDatetime(): string {
@@ -295,11 +297,9 @@ export default function AdminEventsPage() {
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {event.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <ImageLightbox
                         src={getEventImageUrl(event.id)}
                         alt={`Evento ${event.id}`}
-                        className="h-full w-full object-cover"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
@@ -355,8 +355,8 @@ export default function AdminEventsPage() {
                     <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                       <Input
                         type="datetime-local"
-                        step="1"
-                        className="w-52 h-7 text-xs"
+                        step="0.001"
+                        className="w-60 h-7 text-xs"
                         value={tsInputs[event.id] ?? toLocalDatetime(event.ts)}
                         onChange={(e) =>
                           setTsInputs((prev) => ({

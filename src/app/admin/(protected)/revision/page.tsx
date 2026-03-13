@@ -11,6 +11,7 @@ import {
 } from "@/hooks/use-admin-api";
 import { getEventImageUrl } from "@/lib/api";
 import { formatDateTime } from "@/lib/utils";
+import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { CheckCircle, XCircle, Trash2 } from "lucide-react";
 
 export default function RevisionPage() {
@@ -77,11 +78,9 @@ export default function RevisionPage() {
                   {/* Thumbnail */}
                   <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {event.image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <ImageLightbox
                         src={getEventImageUrl(event.id)}
                         alt={`Evento ${event.id}`}
-                        className="h-full w-full object-cover"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">

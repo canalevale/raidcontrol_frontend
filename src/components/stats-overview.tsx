@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { usePublicStats, useFilters } from "@/hooks/use-api";
 import { STATUS_COLORS } from "@/lib/constants";
-import { Users, Bike, Flag, XCircle } from "lucide-react";
+import { Users, Bike, Flag, XCircle, Activity } from "lucide-react";
 import {
   PieChart,
   Pie,
@@ -13,44 +12,28 @@ import {
   Tooltip,
 } from "recharts";
 
-interface StatsOverviewProps {
-  circuito?: string;
-  categoria?: string;
-  genero?: string;
-}
-
-export function StatsOverview({ circuito, categoria, genero }: StatsOverviewProps) {
-  const [selectedCircuito, setSelectedCircuito] = useState<string>("");
+export function StatsOverview() {
   const { data: filters } = useFilters();
+  const [circuito, setCircuito] = useState<string>("");
+  const [categoria, setCategoria] = useState<string>("");
+  const [genero, setGenero] = useState<string>("");
 
-  const effectiveCircuito = selectedCircuito || circuito;
+  const statsParams = {
+    ...(circuito && { circuito }),
+    ...(categoria && { categoria }),
+    ...(genero && { genero }),
+  };
   const { data: stats, isLoading } = usePublicStats(
-    effectiveCircuito || categoria || genero
-      ? { circuito: effectiveCircuito, categoria, genero }
-      : undefined
+    Object.keys(statsParams).length > 0 ? statsParams : undefined
   );
 
   const chartData = stats
     ? [
-        {
-          name: "En Carrera",
-          value: stats.en_carrera,
-          color: STATUS_COLORS.en_carrera,
-        },
-        {
-          name: "Finalizó",
-          value: stats.llego,
-          color: STATUS_COLORS.llego,
-        },
-        {
-          name: "Abandonó",
-          value: stats.abandono,
-          color: STATUS_COLORS.abandono,
-        },
+        { name: "En Carrera", value: stats.en_carrera, color: STATUS_COLORS.en_carrera },
+        { name: "Finalizó", value: stats.llego, color: STATUS_COLORS.llego },
+        { name: "Abandonó", value: stats.abandono, color: STATUS_COLORS.abandono },
       ]
     : [];
-
-  const distances = filters?.distances ?? [];
 
   const statItems = [
     {
@@ -59,8 +42,8 @@ export function StatsOverview({ circuito, categoria, genero }: StatsOverviewProp
       pct: stats?.pct_en_carrera,
       icon: Bike,
       color: STATUS_COLORS.en_carrera,
-      textColor: "text-blue-500",
       bg: "bg-blue-50",
+      textColor: "text-blue-600",
     },
     {
       label: "Finalizaron",
@@ -68,8 +51,8 @@ export function StatsOverview({ circuito, categoria, genero }: StatsOverviewProp
       pct: stats?.pct_llego,
       icon: Flag,
       color: STATUS_COLORS.llego,
-      textColor: "text-green-500",
       bg: "bg-green-50",
+      textColor: "text-green-600",
     },
     {
       label: "Abandonaron",
@@ -77,138 +60,160 @@ export function StatsOverview({ circuito, categoria, genero }: StatsOverviewProp
       pct: stats?.pct_abandono,
       icon: XCircle,
       color: STATUS_COLORS.abandono,
-      textColor: "text-red-500",
       bg: "bg-red-50",
+      textColor: "text-red-600",
     },
   ];
 
   return (
-    <Card>
-      <CardContent className="p-4 sm:p-6">
-        {isLoading ? (
-          <div className="flex flex-col items-center gap-6 lg:flex-row">
-            <div className="h-[200px] w-[200px] animate-pulse rounded-full bg-muted" />
-            <div className="flex-1 space-y-4">
-              <div className="h-6 w-32 rounded bg-muted" />
-              <div className="grid grid-cols-3 gap-4">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="space-y-2">
-                    <div className="h-4 w-20 rounded bg-muted" />
-                    <div className="h-8 w-16 rounded bg-muted" />
-                  </div>
-                ))}
-              </div>
-            </div>
+    <div className="rounded-2xl bg-white shadow-xl shadow-black/5 ring-1 ring-black/5 p-6 sm:p-8">
+      {/* Header */}
+      <div className="mb-6 flex items-center gap-2.5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1d2f79]/10">
+          <Activity className="h-4.5 w-4.5 text-[#1d2f79]" />
+        </div>
+        <h3 className="text-lg font-bold text-slate-900">Estado de la Carrera</h3>
+      </div>
+
+      {/* Filtros independientes */}
+      {filters && (
+        <div className="mb-5 flex flex-wrap gap-2">
+          {filters.distances.length > 0 && (
+            <select
+              value={circuito}
+              onChange={(e) => setCircuito(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todos los circuitos</option>
+              {filters.distances.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          )}
+          {filters.categories.length > 0 && (
+            <select
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todas las categorías</option>
+              {filters.categories.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          )}
+          {filters.genders.length > 0 && (
+            <select
+              value={genero}
+              onChange={(e) => setGenero(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-[#1d2f79] focus:outline-none focus:ring-1 focus:ring-[#1d2f79]"
+            >
+              <option value="">Todos los géneros</option>
+              {filters.genders.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="flex flex-col items-center gap-8 lg:flex-row">
+          <div className="h-[260px] w-[260px] animate-pulse rounded-full bg-slate-100" />
+          <div className="flex-1 grid grid-cols-3 gap-4">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-100" />
+            ))}
           </div>
-        ) : (
-          <div className="flex flex-col items-center gap-6 lg:flex-row">
-            {/* Donut chart */}
-            <div className="relative shrink-0">
-              {stats && stats.total > 0 ? (
-                <div className="relative">
-                  <ResponsiveContainer width={200} height={200}>
-                    <PieChart>
-                      <Pie
-                        data={chartData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={60}
-                        outerRadius={90}
-                        paddingAngle={3}
-                        dataKey="value"
-                        strokeWidth={0}
-                      >
-                        {chartData.map((entry, index) => (
-                          <Cell key={index} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value: number) => [value, "Ciclistas"]}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  {/* Center total */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-3xl font-bold text-[#1d2f79]">
-                      {stats.total}
-                    </span>
-                    <span className="text-xs text-muted-foreground">Total</span>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex h-[200px] w-[200px] items-center justify-center">
-                  <div className="flex flex-col items-center gap-1">
-                    <Users className="h-10 w-10 text-muted-foreground/40" />
-                    <span className="text-sm text-muted-foreground">
-                      Sin datos
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Stats + circuit filter */}
-            <div className="flex-1 w-full">
-              <div className="grid grid-cols-3 gap-4">
-                {statItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-lg border p-3 transition-colors"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className={`rounded-md p-1.5 ${item.bg}`}>
-                        <item.icon className={`h-4 w-4 ${item.textColor}`} />
-                      </div>
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {item.label}
-                      </span>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-bold tracking-tight">
-                        {item.value}
-                      </span>
-                      {item.pct !== null && item.pct !== undefined && (
-                        <span className="text-sm text-muted-foreground">
-                          {item.pct.toFixed(1)}%
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Circuit filter chips */}
-              {distances.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setSelectedCircuito("")}
-                    className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
-                      selectedCircuito === ""
-                        ? "bg-[#1d2f79] text-white"
-                        : "bg-muted text-muted-foreground hover:bg-muted/80"
-                    }`}
-                  >
-                    Todos
-                  </button>
-                  {distances.map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => setSelectedCircuito(d)}
-                      className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
-                        selectedCircuito === d
-                          ? "bg-[#1d2f79] text-white"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80"
-                      }`}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-8 lg:flex-row">
+          {/* Donut chart */}
+          <div className="relative shrink-0">
+            {stats && stats.total > 0 ? (
+              <div className="relative">
+                <ResponsiveContainer width={260} height={260}>
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={75}
+                      outerRadius={115}
+                      paddingAngle={3}
+                      dataKey="value"
+                      strokeWidth={0}
                     >
-                      {d}
-                    </button>
-                  ))}
+                      {chartData.map((entry, index) => (
+                        <Cell key={index} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#fff",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "10px",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                      }}
+                      formatter={(value: number) => [value, "Ciclistas"]}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-4xl font-black text-[#1d2f79]">
+                    {stats.total}
+                  </span>
+                  <span className="text-xs font-medium text-slate-400">
+                    Ciclistas
+                  </span>
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="flex h-[260px] w-[260px] items-center justify-center">
+                <div className="flex flex-col items-center gap-2">
+                  <Users className="h-12 w-12 text-slate-300" />
+                  <span className="text-sm text-slate-400">Sin datos</span>
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          {/* Stat tiles */}
+          <div className="flex-1 w-full grid grid-cols-3 gap-4">
+            {statItems.map((item) => (
+              <div
+                key={item.label}
+                className="relative overflow-hidden rounded-xl border border-slate-100 p-4 transition-shadow hover:shadow-md"
+              >
+                <div
+                  className="absolute -top-6 -right-6 h-16 w-16 rounded-full blur-2xl opacity-15"
+                  style={{ backgroundColor: item.color }}
+                />
+                <div className="relative">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${item.bg}`}>
+                      <item.icon className={`h-4 w-4 ${item.textColor}`} />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                      {item.label}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-black tracking-tight text-slate-900">
+                      {item.value}
+                    </span>
+                    {item.pct !== null && item.pct !== undefined && (
+                      <span className="text-sm font-medium text-slate-400">
+                        {item.pct.toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

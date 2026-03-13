@@ -6,6 +6,9 @@ import {
   fetchFeed,
   fetchLeaderboard,
   fetchFilters,
+  searchCyclists,
+  fetchCyclistByNumber,
+  fetchRaceSettings,
   type StatsParams,
   type FeedParams,
   type LeaderboardParams,
@@ -36,10 +39,34 @@ export function useLeaderboard(params: LeaderboardParams, enabled: boolean = tru
   });
 }
 
+export function useCyclistSearch(q: string) {
+  return useQuery({
+    queryKey: ["cyclist-search", q],
+    queryFn: () => searchCyclists(q),
+    enabled: q.length >= 1,
+  });
+}
+
+export function useCyclistDetail(numero: number | null) {
+  return useQuery({
+    queryKey: ["cyclist-detail", numero],
+    queryFn: () => fetchCyclistByNumber(numero!),
+    enabled: numero !== null,
+  });
+}
+
 export function useFilters() {
   return useQuery({
     queryKey: ["filters"],
     queryFn: fetchFilters,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useRaceSettings() {
+  return useQuery({
+    queryKey: ["race-settings"],
+    queryFn: fetchRaceSettings,
+    refetchInterval: 30000,
   });
 }

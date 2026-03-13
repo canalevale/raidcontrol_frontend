@@ -9,7 +9,10 @@ import { FiltersBar } from "@/components/filters-bar";
 import { ConnectionStatus } from "@/components/connection-status";
 import { FadeIn } from "@/components/fade-in";
 import { useWebSocket } from "@/hooks/use-websocket";
+import { useRaceSettings } from "@/hooks/use-api";
 import { TvMode } from "@/components/tv-mode";
+import { CyclistSearch } from "@/components/cyclist-search";
+import { CountdownTimer } from "@/components/countdown-timer";
 import { ChevronDown, Monitor } from "lucide-react";
 import type { FeedParams } from "@/lib/api";
 
@@ -22,6 +25,11 @@ export default function DashboardPage() {
   const [tvMode, setTvMode] = useState(false);
 
   const { isConnected } = useWebSocket();
+  const { data: raceSettings } = useRaceSettings();
+  const isCountdownActive = raceSettings?.countdown_active ?? false;
+  const raceStartTime = raceSettings?.race_start_time ?? null;
+  const [countdownFinished, setCountdownFinished] = useState(false);
+  const isBlocked = isCountdownActive && !countdownFinished;
 
   const feedFilters: FeedParams = {
     ...(checkpointId !== "all" && { checkpoint_id: checkpointId }),
@@ -30,10 +38,6 @@ export default function DashboardPage() {
     ...(genero !== "all" && { genero }),
     ...(search && { q: search }),
   };
-
-  const statsCircuito = distanceLabel !== "all" ? distanceLabel : undefined;
-  const statsCategoria = category !== "all" ? category : undefined;
-  const statsGenero = genero !== "all" ? genero : undefined;
 
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -117,29 +121,68 @@ export default function DashboardPage() {
 
           {/* Accent line */}
           <div className="animate-hero-fade-up-delay-3 h-0.5 w-24 bg-gradient-to-r from-transparent via-[#fa9e59] to-transparent" />
+
+          {/* Countdown */}
+          {raceStartTime && isBlocked && (
+            <div className="animate-hero-fade-up-delay-4 mt-6">
+              <CountdownTimer
+                targetDate={raceStartTime}
+                onFinished={() => setCountdownFinished(true)}
+              />
+            </div>
+          )}
         </div>
 
         {/* Scroll indicator */}
-        <button
-          onClick={scrollToContent}
-          className="absolute bottom-6 z-10 animate-hero-fade-up-delay-4 cursor-pointer border-0 bg-transparent"
-          aria-label="Scroll a contenido"
-        >
-          <ChevronDown className="h-8 w-8 text-white/50 animate-bounce-slow" />
-        </button>
+        {!isBlocked && (
+          <button
+            onClick={scrollToContent}
+            className="absolute bottom-6 z-10 animate-hero-fade-up-delay-4 cursor-pointer border-0 bg-transparent"
+            aria-label="Scroll a contenido"
+          >
+            <ChevronDown className="h-8 w-8 text-white/50 animate-bounce-slow" />
+          </button>
+        )}
       </section>
+
+      {/* ── Disclaimer ── */}
+      <div className="bg-amber-50 border-y border-amber-200 px-4 py-3">
+        <div className="container mx-auto flex gap-2 text-xs text-amber-800 leading-relaxed sm:text-sm">
+          <span className="shrink-0 mt-0.5">⚠️</span>
+          <p>
+            <strong>Aviso:</strong> RaCo es un sistema en etapa de prototipo, por lo que la
+            detección automática puede cometer errores ocasionales. Si observás algún dato
+            incorrecto, no te preocupes: todos los resultados son revisados posteriormente por
+            nuestros colaboradores. En esta edición, la detección en vivo se realiza únicamente
+            en la llegada (Santa Eleodora).
+          </p>
+        </div>
+      </div>
 
       {/* ── Content Section ── */}
       <section
         id="content"
-        className="min-h-screen bg-gradient-to-b from-slate-100 to-slate-50"
+        className={`min-h-screen bg-gradient-to-b from-[#FAFAFA] via-[#EEEEEE] to-[#FAFAFA] relative ${
+          isBlocked ? "overflow-hidden" : ""
+        }`}
       >
-        <main className="container mx-auto space-y-6 px-4 py-10">
+        {isBlocked && (
+          <div className="absolute inset-0 z-30 bg-white/30 backdrop-blur-sm" />
+        )}
+        <main
+          className={`container mx-auto space-y-6 px-4 py-10 transition-all duration-1000 ${
+            isBlocked ? "grayscale pointer-events-none select-none" : ""
+          }`}
+        >
           <FadeIn>
-            <StatsOverview circuito={statsCircuito} categoria={statsCategoria} genero={statsGenero} />
+            <CyclistSearch />
           </FadeIn>
 
           <FadeIn delay={100}>
+            <StatsOverview />
+          </FadeIn>
+
+          <FadeIn delay={150}>
             <FiltersBar
               checkpointId={checkpointId}
               category={category}
@@ -154,7 +197,7 @@ export default function DashboardPage() {
             />
           </FadeIn>
 
-          <FadeIn delay={200}>
+          <FadeIn delay={250}>
             <div className="grid gap-6 lg:grid-cols-2">
               <RankingPreview
                 checkpointId={checkpointId !== "all" ? checkpointId : undefined}
@@ -166,11 +209,11 @@ export default function DashboardPage() {
             </div>
           </FadeIn>
         </main>
-
-        <footer className="border-t bg-white/80 py-4 text-center text-sm text-muted-foreground">
-          Raid Control &mdash; Seguimiento en tiempo real
-        </footer>
       </section>
+
+      <footer className="border-t border-slate-200 bg-[#FAFAFA] py-4 text-center text-sm text-slate-400">
+        Raid Control &mdash; Seguimiento en tiempo real
+      </footer>
     </div>
   );
 }
