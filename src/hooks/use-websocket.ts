@@ -24,12 +24,10 @@ export function useWebSocket(checkpointId?: string) {
         case "event_created": {
           const newEvent = message.data as PublicEvent;
           if (newEvent.bib_number === null || newEvent.status !== "ok") break;
-          // Instant cache update — no refetch needed
           queryClient.setQueriesData<PublicEvent[]>(
             { queryKey: ["feed"] },
             (old) => (old ? [newEvent, ...old] : [newEvent])
           );
-          // Leaderboard needs refetch (we don't have position/elapsed data)
           queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
           break;
         }
@@ -67,7 +65,6 @@ export function useWebSocket(checkpointId?: string) {
         }
 
         case "stats_updated": {
-          // Backend sends full stats — instant cache update, no refetch
           const stats = message.data as PublicStats;
           queryClient.setQueriesData({ queryKey: ["stats"] }, () => stats);
           break;
@@ -77,6 +74,10 @@ export function useWebSocket(checkpointId?: string) {
     [queryClient]
   );
 
+  // Ref so the WS connection doesn't tear down when handleMessage changes
+  const handlerRef = useRef(handleMessage);
+  handlerRef.current = handleMessage;
+
   useEffect(() => {
     const manager = new WebSocketManager(checkpointId);
     managerRef.current = manager;
@@ -85,7 +86,7 @@ export function useWebSocket(checkpointId?: string) {
       if (msg.type === "hello") {
         setIsConnected(true);
       }
-      handleMessage(msg);
+      handlerRef.current(msg);
     });
 
     manager.connect();
@@ -99,7 +100,7 @@ export function useWebSocket(checkpointId?: string) {
       clearInterval(checkConnection);
       manager.disconnect();
     };
-  }, [checkpointId, handleMessage]);
+  }, [checkpointId]);
 
   return { isConnected };
 }
