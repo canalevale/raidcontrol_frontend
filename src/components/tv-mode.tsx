@@ -7,7 +7,7 @@ import { CountdownTimer } from "./countdown-timer";
 import { useWebSocket } from "@/hooks/use-websocket";
 import { STATUS_COLORS } from "@/lib/constants";
 import { formatElapsedTime, formatTimeAgo } from "@/lib/utils";
-import { getEventImageUrl } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/api";
 import {
   PieChart,
   Pie,
@@ -212,7 +212,7 @@ export function TvMode({ onExit }: TvModeProps) {
               {flashEvent.image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={getEventImageUrl(flashEvent.id)}
+                  src={resolveImageUrl(flashEvent.image_url!)}
                   alt={`Detección ${flashEvent.bib_number}`}
                   className="h-full w-full object-cover"
                 />
@@ -277,7 +277,7 @@ export function TvMode({ onExit }: TvModeProps) {
                 {currentEvent.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={getEventImageUrl(currentEvent.id)}
+                    src={resolveImageUrl(currentEvent.image_url!)}
                     alt={`Evento ${currentEvent.id}`}
                     className="h-full w-full object-cover"
                   />

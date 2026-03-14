@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { usePublicFeed, useFilters } from "@/hooks/use-api";
 import { formatElapsedTime, formatTimeAgo, formatTime } from "@/lib/utils";
-import { getEventImageUrl } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/api";
 import { Radio, Clock, MapPin, Camera } from "lucide-react";
 import type { FeedParams } from "@/lib/api";
 import type { PublicEvent } from "@/lib/schemas";
@@ -87,7 +87,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                   {featured.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={getEventImageUrl(featured.id)}
+                      src={resolveImageUrl(featured.image_url!)}
                       alt={`Evento ${featured.id}`}
                       className="h-full w-full object-cover transition-transform group-hover:scale-105"
                       loading="lazy"
@@ -180,7 +180,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                         <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={getEventImageUrl(event.id)}
+                            src={resolveImageUrl(event.image_url!)}
                             alt=""
                             className="h-full w-full object-cover"
                             loading="lazy"
@@ -211,7 +211,7 @@ export function EventFeed({ filters }: EventFeedProps) {
                   {selected.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={getEventImageUrl(selected.id)}
+                      src={resolveImageUrl(selected.image_url!)}
                       alt={`Evento ${selected.id}`}
                       className="h-full w-full object-cover"
                     />

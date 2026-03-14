@@ -124,8 +124,14 @@ export async function fetchCyclistByNumber(numero: number): Promise<PublicCyclis
   return PublicCyclistDetailSchema.parse(data);
 }
 
-export function getEventImageUrl(eventId: number): string {
-  return `${API_BASE}/api/v1/public/events/${eventId}/image`;
+/**
+ * Resolve an image_url from the API response.
+ * Absolute URLs (CDN/Spaces) are used directly.
+ * Relative paths (local fallback) are prefixed with API_BASE.
+ */
+export function resolveImageUrl(imageUrl: string): string {
+  if (imageUrl.startsWith("http")) return imageUrl;
+  return `${API_BASE}${imageUrl}`;
 }
 
 // === Admin API ===

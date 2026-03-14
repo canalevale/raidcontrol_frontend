@@ -7,7 +7,7 @@ import {
   useCyclistDetail,
   useFilters,
 } from "@/hooks/use-api";
-import { getEventImageUrl } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/api";
 import { STATUS_COLORS, STATUS_LABELS } from "@/lib/constants";
 import { formatElapsedTime, formatTime } from "@/lib/utils";
 import { findRouteByCircuito } from "@/lib/route-model";
@@ -483,7 +483,7 @@ export function CyclistSearch() {
                                   </div>
                                   {det.image_url && (
                                     <a
-                                      href={getEventImageUrl(det.event_id)}
+                                      href={resolveImageUrl(det.image_url!)}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#fa9e59] hover:text-[#fbb97a]"
@@ -609,7 +609,7 @@ function FallbackCheckpointList({
                 </div>
                 {det.image_url && (
                   <a
-                    href={getEventImageUrl(det.event_id)}
+                    href={resolveImageUrl(det.image_url!)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[#fa9e59] hover:text-[#fbb97a]"

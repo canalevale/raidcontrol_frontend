@@ -27,7 +27,7 @@ import {
   useDeleteEvent,
   useAdminCheckpoints,
 } from "@/hooks/use-admin-api";
-import { getEventImageUrl } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/api";
 import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { Plus, CheckCircle, XCircle, Trash2 } from "lucide-react";
 
@@ -298,7 +298,7 @@ export default function AdminEventsPage() {
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
                     {event.image_url ? (
                       <ImageLightbox
-                        src={getEventImageUrl(event.id)}
+                        src={resolveImageUrl(event.image_url!)}
                         alt={`Evento ${event.id}`}
                       />
                     ) : (
